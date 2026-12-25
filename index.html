@@ -429,6 +429,9 @@
         pendingClicks: []
       };
 
+      const lilyCanvas = document.createElement('canvas');
+      const lilyCtx = lilyCanvas.getContext('2d');
+
       function computeLayout() {
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -436,31 +439,34 @@
         state.height = h;
         state.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // Micro-typography: 6.0px - 7.5px on desktop for 240-320 cols x 120-160 rows
+        // Micro-typography: 5.0px - 6.0px on desktop to guarantee >= 300 cols x 160 rows
         let fs;
         if (w < 640) {
-          fs = Math.max(5.0, Math.min(6.2, w / 92));
+          fs = Math.max(4.5, Math.min(5.5, w / 105));
         } else {
-          // Target ~270-310 cols on desktop (Courier New char width ~ 0.6 * fs)
-          const targetByCols = w / (285 * 0.60);
-          const targetByRows = h / (140 * 0.95);
-          fs = Math.max(6.0, Math.min(7.5, Math.max(targetByCols, targetByRows)));
+          const targetByCols = w / (325 * 0.60);
+          const targetByRows = h / 162;
+          fs = Math.max(5.0, Math.min(6.0, Math.min(targetByCols, targetByRows)));
         }
         state.fontSize = fs;
 
         ctx.font = `${fs}px 'Courier New', 'Fira Code', monospace`;
         const metrics = ctx.measureText('M');
-        state.cellW = Math.max(3.0, metrics.width);
-        state.cellH = Math.max(4.7, fs * 0.95);
+        state.cellW = Math.max(2.8, metrics.width);
+        state.cellH = Math.max(4.6, fs * 1.0);
 
-        state.cols = Math.min(340, Math.max(115, Math.floor(w / state.cellW)));
-        state.rows = Math.min(180, Math.max(95, Math.floor(h / state.cellH)));
+        state.cols = Math.max(140, Math.floor(w / state.cellW));
+        state.rows = Math.max(115, Math.floor(h / state.cellH));
 
         canvas.width = Math.floor(w * state.dpr);
         canvas.height = Math.floor(h * state.dpr);
         ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
-        // Half-res offscreen glow buffer for photographic halation
+        // Offscreen flower layer & half-res bloom buffer
+        lilyCanvas.width = Math.floor(w * state.dpr);
+        lilyCanvas.height = Math.floor(h * state.dpr);
+        lilyCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
         glowCanvas.width = Math.max(1, Math.floor(w * 0.5));
         glowCanvas.height = Math.max(1, Math.floor(h * 0.5));
         glowCtx.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -489,11 +495,12 @@
         state.pendingClicks.push([xNorm, yNorm]);
       });
 
-      // High-FPS Micro-ASCII Render Bridge
+      // High-FPS Micro-ASCII + Sub-Pixel Botanical Render Bridge
       window.renderAsciiFrame = (
         rows, cols,
         charCodes, rArr, gArr, bArr, aArr, glowArr,
-        moonXNorm, moonYNorm, winXNorm, winYNorm
+        moonXNorm, moonYNorm, winXNorm, winYNorm,
+        stemData, stamenData, petalData
       ) => {
         const w = state.width;
         const h = state.height;
@@ -501,15 +508,23 @@
         const ch = state.cellH;
         const fs = state.fontSize;
 
-        // 1. Deep midnight sky gradient (#06070f -> #0d1021)
+        // 1. Deep midnight sky gradient (#06070f -> #0d1021) + clean pond base (#070d17)
         const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
         skyGrad.addColorStop(0.0, '#06070f');
         skyGrad.addColorStop(0.58, '#0d1021');
-        skyGrad.addColorStop(0.68, '#0a0f1c');
-        skyGrad.addColorStop(0.86, '#070b14');
+        skyGrad.addColorStop(0.66, '#070d17');
+        skyGrad.addColorStop(0.84, '#070d17');
         skyGrad.addColorStop(1.0, '#05060b');
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, w, h);
+
+        // Soft crimson reflection glow along upper pond bank
+        const pondRefGrad = ctx.createLinearGradient(0, h * 0.67, 0, h * 0.80);
+        pondRefGrad.addColorStop(0.0, 'rgba(190, 18, 35, 0.22)');
+        pondRefGrad.addColorStop(0.45, 'rgba(140, 12, 26, 0.10)');
+        pondRefGrad.addColorStop(1.0, 'rgba(10, 15, 25, 0)');
+        ctx.fillStyle = pondRefGrad;
+        ctx.fillRect(w * 0.30, h * 0.67, w * 0.68, h * 0.14);
 
         // Soft moon atmospheric halo
         const mx = moonXNorm * w;
@@ -525,9 +540,9 @@
         // Soft warm farmhouse window halo onto porch & grass
         const wx = winXNorm * w;
         const wy = winYNorm * h;
-        const winHaloR = Math.min(w, h) * 0.14;
+        const winHaloR = Math.min(w, h) * 0.13;
         const winHalo = ctx.createRadialGradient(wx, wy, 2, wx, wy, winHaloR);
-        winHalo.addColorStop(0, 'rgba(255, 207, 84, 0.26)');
+        winHalo.addColorStop(0, 'rgba(255, 210, 90, 0.28)');
         winHalo.addColorStop(0.5, 'rgba(255, 190, 70, 0.09)');
         winHalo.addColorStop(1, 'rgba(255, 190, 70, 0)');
         ctx.fillStyle = winHalo;
@@ -563,7 +578,6 @@
 
             const chStr = String.fromCharCode(code);
             const xPos = offsetX + c * cw;
-            // Quantize alpha slightly to minimize fillStyle state switches
             const aQ = ((alpha >> 4) / 15).toFixed(2);
             const colorStr = `rgba(${rArr[idx]},${gArr[idx]},${bArr[idx]},${aQ})`;
 
@@ -578,11 +592,11 @@
               hasGlow = true;
               let gCol;
               if (gl === 1) {
-                gCol = 'rgba(252,234,187,0.85)'; // Moon ivory glow
+                gCol = 'rgba(252,234,187,0.85)';
               } else if (gl === 2) {
-                gCol = 'rgba(220,20,44,0.92)'; // Blood-red spider lily glow
+                gCol = 'rgba(220,20,44,0.88)';
               } else {
-                gCol = 'rgba(255,207,84,0.92)'; // Warm window / firefly / star glow
+                gCol = 'rgba(255,210,90,0.92)';
               }
               if (gCol !== lastGlowColor) {
                 glowCtx.fillStyle = gCol;
@@ -593,17 +607,115 @@
           }
         }
 
-        // Subtle photographic halation bloom pass (blur 4px, lighter, 35% opacity)
-        if (hasGlow) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          if ('filter' in ctx) {
-            ctx.filter = 'blur(4px)';
+        // 2. Sub-Pixel Botanical Curves onto offscreen lilyCanvas
+        lilyCtx.clearRect(0, 0, w, h);
+        lilyCtx.lineCap = 'round';
+        lilyCtx.lineJoin = 'round';
+
+        // 2a. Slender Fluted Stems: [x0, y0, cx, cy, x1, y1, width, alpha] (stride 8)
+        for (let i = 0; i < stemData.length; i += 8) {
+          const x0 = stemData[i] * w, y0 = stemData[i + 1] * h;
+          const cx = stemData[i + 2] * w, cy = stemData[i + 3] * h;
+          const x1 = stemData[i + 4] * w, y1 = stemData[i + 5] * h;
+          const sw = stemData[i + 6];
+          const al = stemData[i + 7];
+
+          lilyCtx.beginPath();
+          lilyCtx.moveTo(x0, y0);
+          lilyCtx.quadraticCurveTo(cx, cy, x1, y1);
+          lilyCtx.strokeStyle = `rgba(26, 51, 36, ${al})`;
+          lilyCtx.lineWidth = sw;
+          lilyCtx.stroke();
+
+          // Pale sage highlight along moon-facing edge
+          lilyCtx.beginPath();
+          lilyCtx.moveTo(x0 + 0.8, y0);
+          lilyCtx.quadraticCurveTo(cx + 0.8, cy, x1 + 0.8, y1);
+          lilyCtx.strokeStyle = `rgba(92, 130, 98, ${al * 0.65})`;
+          lilyCtx.lineWidth = 0.7;
+          lilyCtx.stroke();
+        }
+
+        // 2b. Needle-Thin Radiating Stamens + 2px Cream-Gold Anther Dots:
+        // [x0, y0, cx, cy, x1, y1, alpha, tier] (stride 8)
+        for (let i = 0; i < stamenData.length; i += 8) {
+          const x0 = stamenData[i] * w, y0 = stamenData[i + 1] * h;
+          const cx = stamenData[i + 2] * w, cy = stamenData[i + 3] * h;
+          const x1 = stamenData[i + 4] * w, y1 = stamenData[i + 5] * h;
+          const al = stamenData[i + 6];
+          const tier = stamenData[i + 7];
+
+          lilyCtx.beginPath();
+          lilyCtx.moveTo(x0, y0);
+          lilyCtx.quadraticCurveTo(cx, cy, x1, y1);
+          lilyCtx.strokeStyle = tier >= 2
+            ? `rgba(210, 120, 125, ${al})`
+            : `rgba(155, 55, 65, ${al})`;
+          lilyCtx.lineWidth = tier === 3 ? 0.72 : 0.55;
+          lilyCtx.stroke();
+
+          // Tiny sharp 2px cream-gold anther dot (#fff3d1 / #ffd280)
+          if (tier >= 2) {
+            lilyCtx.fillStyle = tier === 3 ? '#fff3d1' : '#ffd280';
+            lilyCtx.beginPath();
+            lilyCtx.arc(x1, y1, tier === 3 ? 1.35 : 0.95, 0, 6.2832);
+            lilyCtx.fill();
           }
+        }
+
+        // 2c. Delicate Wavy Ribbon Petals (1.5px-2.8px thin S-waves, NO white blobs):
+        // [x0, y0, c1x, c1y, c2x, c2y, x1, y1, width, shade, alpha] (stride 11)
+        for (let i = 0; i < petalData.length; i += 11) {
+          const x0 = petalData[i] * w, y0 = petalData[i + 1] * h;
+          const c1x = petalData[i + 2] * w, c1y = petalData[i + 3] * h;
+          const c2x = petalData[i + 4] * w, c2y = petalData[i + 5] * h;
+          const x1 = petalData[i + 6] * w, y1 = petalData[i + 7] * h;
+          const pw = petalData[i + 8];
+          const sh = petalData[i + 9]; // 0 = deep shadow, 1 = blood-red, 2 = scarlet-coral highlight
+          const al = petalData[i + 10];
+
+          lilyCtx.beginPath();
+          lilyCtx.moveTo(x0, y0);
+          lilyCtx.bezierCurveTo(c1x, c1y, c2x, c2y, x1, y1);
+          if (sh === 0) {
+            lilyCtx.strokeStyle = `rgba(92, 6, 14, ${al})`;
+            lilyCtx.lineWidth = pw;
+          } else if (sh === 1) {
+            lilyCtx.strokeStyle = `rgba(218, 18, 36, ${al})`;
+            lilyCtx.lineWidth = pw;
+          } else {
+            lilyCtx.strokeStyle = `rgba(232, 23, 44, ${al})`;
+            lilyCtx.lineWidth = pw;
+          }
+          lilyCtx.stroke();
+
+          // Thin 0.8px warm scarlet-coral edge sheen (#ff4d5e -> #ff7a70) ONLY on lit edges
+          if (sh === 2) {
+            lilyCtx.beginPath();
+            lilyCtx.moveTo(x0, y0 - 0.5);
+            lilyCtx.bezierCurveTo(c1x, c1y - 0.6, c2x, c2y - 0.6, x1, y1 - 0.4);
+            lilyCtx.strokeStyle = `rgba(255, 105, 100, ${al * 0.85})`;
+            lilyCtx.lineWidth = 0.8;
+            lilyCtx.stroke();
+          }
+        }
+
+        // Composite crisp flower layer + Gaussian bloom (blur 6px, lighter, 0.45 opacity)
+        ctx.drawImage(lilyCanvas, 0, 0, w, h);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if ('filter' in ctx) {
+          ctx.filter = 'blur(6px)';
+        }
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(lilyCanvas, 0, 0, w, h);
+        if (hasGlow) {
+          ctx.filter = 'blur(4px)';
           ctx.globalAlpha = 0.35;
           ctx.drawImage(glowCanvas, 0, 0, w, h);
-          ctx.restore();
         }
+        ctx.restore();
 
         if (!state.firstFrameRendered) {
           state.firstFrameRendered = true;
@@ -817,15 +929,15 @@
             # Precompute high-res farmhouse architecture
             self._build_farmhouse()
 
-            # Precompute pond shoreline & mask (open center-right midground)
-            dx_p = (self.xn - 0.62) / 0.33
-            dy_p = (self.yn - 0.72) / 0.082
-            shore_wave = 0.05 * np.sin(self.xn * 17.0) + 0.03 * np.cos(self.xn * 31.0)
+            # Precompute pond shoreline & mask (clean mirror pond y = 66%-83%, left cove reaches under farmhouse window)
+            dx_p = (self.xn - 0.59) / 0.35
+            dy_p = (self.yn - 0.745) / 0.082
+            shore_wave = 0.045 * np.sin(self.xn * 17.0) + 0.025 * np.cos(self.xn * 31.0)
             dist_p = dx_p * dx_p + dy_p * dy_p + shore_wave
-            self.pond_mask = dist_p <= 1.0
-            self.pond_bank = (dist_p > 0.92) & (dist_p <= 1.10)
+            self.pond_mask = (dist_p <= 1.0) & (self.yn >= 0.665) & (self.yn <= 0.835)
+            self.pond_bank = (dist_p > 0.94) & (dist_p <= 1.08) & (self.yn >= 0.655) & (self.yn <= 0.845)
 
-            # Precompute 14 well-spaced spider lilies framing the pond & foreground
+            # Precompute balanced 2-group spider lily garden
             self._init_lilies()
 
         def _build_moon(self):
@@ -860,11 +972,13 @@
             self.moon_a = np.clip(limb * 255 + 45, 140, 255).astype(np.uint8)
 
         def _build_farmhouse(self):
-            # Farmhouse in midground left: x = 15%-30%, y = 51%-63%
-            hx = self.house_xn
-            hy = self.horizon_yn
-            sx = 0.095 if self.cols >= 200 else 0.13
-            sy = 0.115
+            # Clean, unmistakable vintage farmhouse: x = 16%-30%, y = 55%-66%
+            hx = 0.22
+            hy = 0.655
+            self.house_xn = hx
+            self.horizon_yn = hy
+            sx = 0.086 if self.cols >= 200 else 0.12
+            sy = 0.105
 
             lx = (self.xn - hx) / sx  # -1..1 across main cottage
             ly = (self.yn - hy) / sy  # 0 at ground, -1 at peak
@@ -872,11 +986,11 @@
             # Main cottage walls: lx in [-0.62, 0.50], ly in [-0.55, 0.0]
             walls = (lx >= -0.62) & (lx <= 0.50) & (ly >= -0.55) & (ly <= 0.0)
 
-            # Steeply pitched triangular gable roof with eaves overhang
+            # Steeply pitched triangular gable roof with crisp eaves overhang
             roof_half = 0.78 * np.clip((ly + 1.08) / 0.56, 0.0, 1.0)
             roof = (ly >= -1.08) & (ly <= -0.52) & (np.abs(lx + 0.06) <= roof_half)
-            # Moonlight rim-lighting along top roof ridge
-            roof_rim = roof & (np.abs(np.abs(lx + 0.06) - roof_half) < 0.09)
+            # Clean moonlight rim-lighting along top roof ridge
+            roof_rim = roof & (np.abs(np.abs(lx + 0.06) - roof_half) < 0.085)
 
             # Brick chimney on left slope
             chimney = (lx >= -0.42) & (lx <= -0.26) & (ly >= -1.16) & (ly <= -0.72)
@@ -890,7 +1004,7 @@
             porch_deck = (lx >= 0.48) & (lx <= 0.98) & (ly >= -0.05) & (ly <= 0.03)
             porch = porch_roof | porch_post1 | porch_post2 | porch_deck
 
-            # Prominent glowing window (#ffcf54) with dark '+' pane crossbars
+            # Prominent warm yellowish glowing window (#ffd25a) with dark '+' pane crossbars
             win_outer = (lx >= -0.22) & (lx <= 0.14) & (ly >= -0.40) & (ly <= -0.14)
             win_cross_v = (np.abs(lx - (-0.04)) < 0.025) & win_outer
             win_cross_h = (np.abs(ly - (-0.27)) < 0.025) & win_outer
@@ -901,8 +1015,8 @@
             self.window_yn = hy - 0.27 * sy
 
             # Warm golden light pool on porch planks and grass below window
-            w_dx = (self.xn - (hx + 0.25 * sx)) / (sx * 1.4)
-            w_dy = (self.yn - (hy + 0.01)) / 0.038
+            w_dx = (self.xn - (hx + 0.24 * sx)) / (sx * 1.35)
+            w_dy = (self.yn - (hy + 0.01)) / 0.032
             self.porch_light_pool = (w_dx * w_dx + w_dy * w_dy) <= 1.0
 
             self.house_mask = walls | roof | chimney | porch | self.win_frame_mask
@@ -912,46 +1026,58 @@
             self.house_chimney = chimney
             self.house_porch = porch
 
-            # Roof slope chars (/ vs \ vs shingle -)
             xg_i = self.xg.astype(np.int32)
             yg_i = self.yg.astype(np.int32)
             shingle = np.where((lx + 0.06) < -0.05, ord('/'),
                       np.where((lx + 0.06) > 0.05, ord('\\'), ord('^')))
             self.roof_chars = np.where((yg_i % 2) == 0, shingle, ord('='))
-            # Wooden plank wall chars
             self.wall_chars = np.where((xg_i % 3) == 0, ord('|'),
                               np.where((yg_i % 2) == 0, ord('#'), ord(':')))
 
         def _init_lilies(self):
-            # Asymmetric multi-depth botanical clusters:
-            # Tuple: (bx_n, by_n, height_n, scale_mul, bend, phase, is_hero)
-            self.lilies = [
-                # --- LEFT BANK CLUSTER (far left tall + lower bank under farmhouse so window is 100% clear) ---
-                (0.05, 1.00, 0.31, 1.12, -0.020, 0.2, True),   # Hero L1 (far left)
-                (0.13, 1.00, 0.21, 0.92,  0.016, 1.1, True),   # Hero L2 (below farmhouse)
-                (0.22, 1.00, 0.18, 0.85, -0.014, 2.0, True),   # Hero L3 (below farmhouse)
-                (0.09, 0.91, 0.14, 0.58,  0.014, 0.7, False),  # Bg L1
-                (0.18, 0.90, 0.12, 0.54, -0.015, 1.8, False),  # Bg L2
-                (0.27, 0.94, 0.15, 0.60,  0.012, 2.9, False),  # Bg L3
+            # 1. Background Horizon Bank (y = 66.5%-70.0%): 34 small soft-focus blooms along distant bank
+            self.bg_lilies = []
+            for i in range(34):
+                if i < 6:
+                    bx = float(self.rng.uniform(0.02, 0.11))
+                else:
+                    bx = float(self.rng.uniform(0.34, 0.96))
+                by = float(self.rng.uniform(0.665, 0.698))
+                rad = float(self.rng.uniform(0.025, 0.035))
+                phase = float(self.rng.uniform(0.0, 6.28))
+                self.bg_lilies.append((bx, by, rad, phase))
 
-                # --- CENTER-BOTTOM LOW ACCENTS (keep pond reflection at y=0.63..0.81 open) ---
-                (0.42, 1.00, 0.17, 0.84,  0.014, 2.5, True),   # Hero Center-Low
-                (0.34, 0.99, 0.12, 0.54, -0.014, 4.2, False),  # Bg C1
-                (0.54, 1.00, 0.12, 0.52,  0.012, 5.1, False),  # Bg C2
-                (0.64, 0.99, 0.13, 0.56, -0.014, 1.5, False),  # Bg C3
+            # 2. Midground & Foreground Clusters: 16 crisp blooms (5%-8.5% width) on left & right banks,
+            # leaving farmhouse (x=16-30%, y=55-66%) and center pond (y=67-83%) clean & open!
+            # Tuple: (bx_n, by_n, height_n, rad_n, bend_n, phase, tier)
+            self.fg_lilies = [
+                # Left foreground cluster (blooms stay below y=0.73)
+                (0.05, 1.00, 0.25, 0.078, -0.012, 0.3, 3),
+                (0.11, 0.99, 0.19, 0.068,  0.010, 1.2, 3),
+                (0.18, 1.00, 0.15, 0.062, -0.008, 2.1, 3),
+                (0.25, 1.00, 0.13, 0.058,  0.008, 3.0, 2),
+                (0.08, 0.87, 0.10, 0.050,  0.006, 0.8, 2),
+                (0.15, 0.86, 0.09, 0.048, -0.006, 4.1, 2),
+                (0.22, 0.89, 0.09, 0.048,  0.005, 5.2, 2),
 
-                # --- RIGHT BANK CLUSTER (framing right side of pond) ---
-                (0.79, 1.00, 0.24, 1.00, -0.020, 3.3, True),   # Hero R1
-                (0.90, 1.00, 0.34, 1.18,  0.022, 4.7, True),   # Hero R2
-                (0.72, 0.92, 0.14, 0.58,  0.015, 0.4, False),  # Bg R1
-                (0.84, 0.90, 0.16, 0.62, -0.016, 2.2, False),  # Bg R2
-                (0.95, 0.90, 0.18, 0.66,  0.014, 5.6, False),  # Bg R3
+                # Low bottom center accents (keep pond y=67-83% open!)
+                (0.42, 1.00, 0.11, 0.056, -0.006, 2.6, 2),
+                (0.58, 1.00, 0.10, 0.054,  0.006, 4.7, 2),
+
+                # Right foreground cluster
+                (0.73, 1.00, 0.15, 0.064, -0.009, 1.5, 3),
+                (0.81, 1.00, 0.20, 0.074,  0.010, 2.9, 3),
+                (0.89, 0.99, 0.26, 0.082, -0.012, 4.3, 3),
+                (0.95, 1.00, 0.22, 0.072,  0.010, 5.5, 3),
+                (0.77, 0.87, 0.10, 0.050,  0.006, 0.5, 2),
+                (0.85, 0.85, 0.11, 0.052, -0.007, 3.4, 2),
+                (0.92, 0.86, 0.11, 0.052,  0.007, 1.9, 2),
             ]
 
-            # Vectorized parameter grids for cubic Bezier petals & stamens
-            self.u_p = np.linspace(0.0, 1.0, 22, dtype=np.float32)
-            self.v_p = np.linspace(-1.0, 1.0, 3, dtype=np.float32)
-            self.u_s = np.linspace(0.05, 1.0, 28, dtype=np.float32)
+            self.lily_ascii_chars = np.array(
+                [ord('*'), ord(':'), ord('~'), ord('g'), ord('o'), ord('r'), ord('a'), ord('k'), ord('e'), ord('e')],
+                dtype=np.uint16
+            )
 
         def _init_particles(self):
             # Super-slow raindrops (~20 px/sec)
@@ -1205,34 +1331,34 @@
 
                 # Moonlight column reflection
                 rm_dx = (xn_d - self.moon_xn) * self.aspect
-                rm_hit = (np.abs(rm_dx) < 0.075) & (np.sin(yg_p * 1.3 + t * 2.0) > -0.3)
+                rm_hit = (np.abs(rm_dx) < 0.068) & (np.sin(yg_p * 1.4 + t * 2.0) > -0.25)
 
-                # Farmhouse warm window reflection (angled slightly into pond)
-                rw_dx = (xn_d - 0.36) * self.aspect
-                rw_hit = (np.abs(rw_dx) < 0.038) & (yn_p < 0.76) & (np.sin(yg_p * 1.7 - t * 1.8) > -0.25)
+                # Farmhouse warm window reflection (clean vertical golden shimmer)
+                rw_dx = (xn_d - 0.305) * self.aspect
+                rw_hit = (np.abs(rw_dx) < 0.036) & (yn_p < 0.78) & (np.sin(yg_p * 1.8 - t * 1.8) > -0.20)
 
-                # Crimson lily reflection along lower pond bank
-                rl_hit = (yn_p > 0.76) & (np.sin(xn_d * 24.0 + 0.5) > 0.20)
+                # Soft crimson reflection glow along upper pond shoreline
+                rl_hit = (yn_p < 0.735) & (np.sin(xn_d * 24.0 + 0.4) > 0.05) & (np.sin(yg_p * 1.5 - t * 1.3) > -0.25)
 
-                rr = np.full(xn_d.shape, 20, dtype=np.uint8)
-                rg = np.full(xn_d.shape, 42, dtype=np.uint8)
-                rb = np.full(xn_d.shape, 68, dtype=np.uint8)
-                ra = np.full(xn_d.shape, 225, dtype=np.uint8)
+                rr = np.full(xn_d.shape, 7, dtype=np.uint8)
+                rg = np.full(xn_d.shape, 13, dtype=np.uint8)
+                rb = np.full(xn_d.shape, 23, dtype=np.uint8)
+                ra = np.full(xn_d.shape, 200, dtype=np.uint8)
 
-                rr = np.where(rm_hit, 185, rr)
-                rg = np.where(rm_hit, 188, rg)
-                rb = np.where(rm_hit, 205, rb)
-                ra = np.where(rm_hit, 240, ra)
+                rr = np.where(rl_hit, 128, rr)
+                rg = np.where(rl_hit, 18, rg)
+                rb = np.where(rl_hit, 32, rb)
+                ra = np.where(rl_hit, 170, ra)
 
-                rr = np.where(rw_hit, 225, rr)
-                rg = np.where(rw_hit, 175, rg)
-                rb = np.where(rw_hit, 75, rb)
-                ra = np.where(rw_hit, 240, ra)
+                rr = np.where(rm_hit, 182, rr)
+                rg = np.where(rm_hit, 185, rg)
+                rb = np.where(rm_hit, 202, rb)
+                ra = np.where(rm_hit, 235, ra)
 
-                rr = np.where(rl_hit, 145, rr)
-                rg = np.where(rl_hit, 24, rg)
-                rb = np.where(rl_hit, 40, rb)
-                ra = np.where(rl_hit, 210, ra)
+                rr = np.where(rw_hit, 245, rr)
+                rg = np.where(rw_hit, 195, rg)
+                rb = np.where(rw_hit, 82, rb)
+                ra = np.where(rw_hit, 242, ra)
 
                 self.char_codes[pm] = np.where(rm_hit | rw_hit, ord('~'), p_ch)
                 self.r_arr[pm] = rr
@@ -1274,7 +1400,7 @@
             # ------------------------------------------------------------
             # 5. PHOTOREALISTIC BLOOD-RED SPIDER LILIES (Lycoris radiata)
             # ------------------------------------------------------------
-            self._render_spider_lilies(t)
+            stem_buf, stamen_buf, petal_buf = self._render_spider_lilies(t)
 
             # ------------------------------------------------------------
             # 6. SUPER-SLOW RAIN & WARM GOLD FIREFLIES
@@ -1336,207 +1462,155 @@
                 to_js(self.a_arr.ravel()),
                 to_js(self.glow_arr.ravel()),
                 self.moon_xn, self.moon_yn,
-                self.window_xn, self.window_yn
+                self.window_xn, self.window_yn,
+                to_js(stem_buf),
+                to_js(stamen_buf),
+                to_js(petal_buf)
             )
 
+        def _sprinkle_lacy_ascii(self, pts_x, pts_y, n_dots, r, g, b, a, chars):
+            # Sprinkle crisp lacy micro-ASCII along parametric strands
+            u = np.linspace(0.15, 0.92, n_dots, dtype=np.float32)
+            for idx_u, uu in enumerate(u):
+                c_i = int(round((pts_x[0] * (1 - uu) + pts_x[-1] * uu) * (self.cols - 1)))
+                r_i = int(round((pts_y[0] * (1 - uu) + pts_y[-1] * uu) * (self.rows - 1)))
+                if 0 <= r_i < self.rows and 0 <= c_i < self.cols:
+                    self.char_codes[r_i, c_i] = int(chars[idx_u % len(chars)])
+                    self.r_arr[r_i, c_i] = r
+                    self.g_arr[r_i, c_i] = g
+                    self.b_arr[r_i, c_i] = b
+                    self.a_arr[r_i, c_i] = a
+
         def _render_spider_lilies(self, t):
-            base_r_scale = max(7.5, self.rows * 0.068)
-            cols_m1 = self.cols - 1
-            rows_m1 = self.rows - 1
+            stems = []
+            stamens = []
+            petals = []
 
-            u_p = self.u_p                      # (Np,)
-            v_p = self.v_p                      # (Nv,)
-            u_s = self.u_s                      # (Ns,)
+            # 1. Background Horizon Bank (34 small soft-focus blooms along y=66.5%-70%)
+            for bx, by, rad, phase in self.bg_lilies:
+                sway = math.sin(t * 0.55 + phase) * 0.003
+                tc = bx + sway
+                tr = by
+                # Short stems
+                stems.extend([bx, by + 0.03, bx + sway * 0.4, by + 0.015, tc, tr, 1.2, 0.55])
+                # Soft horizon stamens (10 per bloom)
+                for s_i in range(10):
+                    ang = -math.pi * 1.15 + (s_i / 9.0) * (math.pi * 1.30) + 0.12 * math.sin(s_i * 2.3 + phase)
+                    slen = rad * (1.55 + 0.35 * math.sin(s_i * 1.9 + phase))
+                    x1 = tc + math.cos(ang) * slen * 0.55
+                    y1 = tr + math.sin(ang) * slen * 0.90
+                    cx = tc + (x1 - tc) * 0.5
+                    cy = tr + (y1 - tr) * 0.45 - slen * 0.12
+                    stamens.extend([tc, tr, cx, cy, x1, y1, 0.32, 1.0])
+                # Delicate deep-crimson wavy strands (8 per bloom)
+                for p_i in range(8):
+                    ang = -math.pi * 1.08 + (p_i / 7.0) * (math.pi * 1.16) + 0.2 * math.sin(p_i * 2.9 + phase)
+                    plen = rad * (0.75 + 0.25 * math.sin(p_i * 3.1 + phase))
+                    dx = math.cos(ang) * plen * 0.55
+                    dy = math.sin(ang) * plen * 0.85
+                    c1x = tc + dx * 0.45
+                    c1y = tr + dy * 0.40 - plen * 0.20
+                    c2x = tc + dx * 1.02
+                    c2y = tr + dy * 0.70 + plen * 0.18
+                    x1 = tc + dx * 0.82
+                    y1 = tr + dy * 0.90 + plen * 0.45
+                    petals.extend([tc, tr, c1x, c1y, c2x, c2y, x1, y1, 1.35, 0.0 if p_i % 3 == 0 else 1.0, 0.62])
+                    if p_i % 2 == 0:
+                        ci = int(round(x1 * (self.cols - 1)))
+                        ri = int(round(y1 * (self.rows - 1)))
+                        if 0 <= ri < self.rows and 0 <= ci < self.cols:
+                            self.char_codes[ri, ci] = ord('*')
+                            self.r_arr[ri, ci] = 158
+                            self.g_arr[ri, ci] = 14
+                            self.b_arr[ri, ci] = 28
+                            self.a_arr[ri, ci] = 145
 
-            # Cubic Bezier basis functions for petals (Np, 1) and stamens (Ns,)
-            om_p = 1.0 - u_p
-            bp0 = (om_p ** 3)[:, None]
-            bp1 = (3.0 * (om_p ** 2) * u_p)[:, None]
-            bp2 = (3.0 * om_p * (u_p ** 2))[:, None]
-            bp3 = (u_p ** 3)[:, None]
-
-            om_s = 1.0 - u_s
-            bs0 = om_s ** 3
-            bs1 = 3.0 * (om_s ** 2) * u_s
-            bs2 = 3.0 * om_s * (u_s ** 2)
-            bs3 = u_s ** 3
-
-            stamen_chars = np.array([ord(':'), ord('.'), ord("'"), ord('~')], dtype=np.uint16)
-            petal_core_chars = np.array([ord('@'), ord('#'), ord('&'), ord('%'), ord('*')], dtype=np.uint16)
-
-            for idx, (bx_n, by_n, h_n, sc_mul, bend_n, phase, is_hero) in enumerate(self.lilies):
-                base_c = bx_n * cols_m1
-                base_r = by_n * rows_m1
-
-                # Multi-harmonic slow breeze + delayed stamen tip lag
+            # 2. Midground & Foreground Blooms (16 crisp, intricately detailed blood-red lilies)
+            for idx, (bx, by, h_n, rad, bend, phase, tier) in enumerate(self.fg_lilies):
                 wind = math.sin(t * 0.65 + phase) + 0.3 * math.sin(t * 1.4 + phase)
-                wind_lag = math.sin(t * 0.65 + phase - 0.55) + 0.3 * math.sin(t * 1.4 + phase - 0.75)
-                sway = wind * (2.4 * sc_mul)
-                tip_lag = wind_lag * (2.8 * sc_mul)
-                bend = bend_n * cols_m1
+                wind_lag = math.sin(t * 0.65 + phase - 0.5) + 0.3 * math.sin(t * 1.4 + phase - 0.7)
+                sway = wind * (0.008 if tier == 3 else 0.005)
+                tip_lag = wind_lag * (0.011 if tier == 3 else 0.007)
 
-                top_r = max(self.rows * 0.56, base_r - h_n * rows_m1)
-                top_c = base_c + bend + sway
+                tc = bx + bend + sway
+                tr = by - h_n
 
-                # 1. Gracefully Curved Stem (#11291e -> #244d39) + Moon-facing highlight
-                stem_n = max(14, int(base_r - top_r) + 6)
-                su = np.linspace(0.0, 1.0, stem_n, dtype=np.float32)
-                sc_f = base_c + (bend + sway) * (su ** 1.85)
-                sr_f = base_r - (base_r - top_r) * su
-                sc_arr = np.round(sc_f).astype(np.int32)
-                sr_arr = np.round(sr_f).astype(np.int32)
-                valid_s = (sr_arr >= 0) & (sr_arr < self.rows) & (sc_arr >= 0) & (sc_arr < self.cols)
-                sr_v, sc_v, su_v = sr_arr[valid_s], sc_arr[valid_s], su[valid_s]
-                total_lean = bend + sway
-                s_ch = ord('/') if total_lean > 0.8 else (ord('\\') if total_lean < -0.8 else ord('|'))
-                self.char_codes[sr_v, sc_v] = s_ch
-                self.r_arr[sr_v, sc_v] = (17 + su_v * 19).astype(np.uint8)
-                self.g_arr[sr_v, sc_v] = (41 + su_v * 36).astype(np.uint8)
-                self.b_arr[sr_v, sc_v] = (30 + su_v * 27).astype(np.uint8)
-                self.a_arr[sr_v, sc_v] = 248 if is_hero else 205
-                self.glow_arr[sr_v, sc_v] = 0
+                # Slender Fluted Stem (2-3px wide) + micro-ASCII vertical accents
+                stems.extend([bx, by, bx + bend * 0.45 + sway * 0.35, by - h_n * 0.5, tc, tr, 2.6 if tier == 3 else 1.8, 0.92 if tier == 3 else 0.78])
+                self._sprinkle_lacy_ascii([bx, tc], [by, tr], 8 if tier == 3 else 5, 42, 74, 52, 165, [ord('|'), ord(':')])
 
-                if is_hero:
-                    # Subtle moon-facing highlight on right edge of stem
-                    sc_hi = np.clip(sc_v + 1, 0, cols_m1)
-                    self.char_codes[sr_v, sc_hi] = ord(':')
-                    self.r_arr[sr_v, sc_hi] = 42
-                    self.g_arr[sr_v, sc_hi] = 92
-                    self.b_arr[sr_v, sc_hi] = 68
-                    self.a_arr[sr_v, sc_hi] = 175
+                # 34 Needle-Thin Radiating Stamens (wide 260-deg fan, 1.8x-2.4x past petals)
+                n_st = 34 if tier == 3 else 24
+                for s_i in range(n_st):
+                    ang = -math.pi * 1.22 + (s_i / max(1, n_st - 1)) * (math.pi * 1.44) + 0.08 * math.sin(s_i * 3.1 + phase)
+                    slen = rad * (1.80 + 0.58 * (0.5 + 0.5 * math.sin(s_i * 2.7 + phase)))
+                    x1 = tc + math.cos(ang) * slen * 0.62 + tip_lag * 0.6
+                    y1 = tr + math.sin(ang) * slen * 1.02
+                    # Gentle natural curvature along filament
+                    cx = tc + (x1 - tc) * 0.48 + tip_lag * 0.25
+                    cy = tr + (y1 - tr) * 0.56 + slen * 0.10
+                    stamens.extend([tc, tr, cx, cy, x1, y1, 0.46 if tier == 3 else 0.36, float(tier)])
 
-                # 2. Airy Botanical Umbel: 6 slender recurved S-curve petals + 20 sweeping J-curve stamens
-                bloom_rad = base_r_scale * sc_mul
+                    # Micro-dot dust along half the filaments
+                    if s_i % 3 == 0:
+                        ci = int(round((tc * 0.35 + x1 * 0.65) * (self.cols - 1)))
+                        ri = int(round((tr * 0.35 + y1 * 0.65) * (self.rows - 1)))
+                        if 0 <= ri < self.rows and 0 <= ci < self.cols:
+                            self.char_codes[ri, ci] = ord('.') if s_i % 2 == 0 else ord(':')
+                            self.r_arr[ri, ci] = 210
+                            self.g_arr[ri, ci] = 120
+                            self.b_arr[ri, ci] = 125
+                            self.a_arr[ri, ci] = 115
 
-                # 5 short pedicel stalks at umbel crown
-                for pd_i in range(5):
-                    pd_ang = -math.pi * 0.5 + (pd_i - 2) * 0.35
-                    for pk in range(1, 4):
-                        pu = pk / 3.0
-                        pr_i = int(round(top_r + math.sin(pd_ang) * pu * 1.6))
-                        pc_i = int(round(top_c + math.cos(pd_ang) * pu * 2.4))
-                        if 0 <= pr_i < self.rows and 0 <= pc_i < self.cols:
-                            self.char_codes[pr_i, pc_i] = ord(';')
-                            self.r_arr[pr_i, pc_i] = 38 if is_hero else 26
-                            self.g_arr[pr_i, pc_i] = 78 if is_hero else 52
-                            self.b_arr[pr_i, pc_i] = 56 if is_hero else 38
-                            self.a_arr[pr_i, pc_i] = 225
+                # 18-22 Narrow, Undulating Wavy Ribbon Petals (1.5px-2.8px thin S-waves, ZERO white blobs)
+                n_pet = 22 if tier == 3 else 15
+                for p_i in range(n_pet):
+                    ang = -math.pi * 1.15 + (p_i / max(1, n_pet - 1)) * (math.pi * 1.30) + 0.24 * math.sin(p_i * 2.9 + phase)
+                    plen = rad * (0.72 + 0.34 * (0.5 + 0.5 * math.sin(p_i * 3.7 + phase)))
+                    # Undulating ruffle offset
+                    ruf = math.sin(p_i * 2.3 + t * 0.8 + phase) * rad * 0.16
+                    dx = math.cos(ang) * plen * 0.62 + sway * 0.4
+                    dy = math.sin(ang) * plen * 0.95
 
-                # 3. 6 Distinct Recurved Ruffled Ribbon Petals radiating 360 deg (clear negative space)
-                p_ang = np.linspace(0.0, 2.0 * math.pi, 6, endpoint=False, dtype=np.float32) + phase * 0.2 + sway * 0.025
-                dir_x = np.cos(p_ang) * 1.65
-                dir_y = np.sin(p_ang) * 0.72
-                p_len = bloom_rad * (0.95 + 0.12 * np.sin(np.arange(6) * 1.7 + phase))
+                    # Delicate S-wave / ruffled loop control points
+                    c1x = tc + dx * 0.42 - math.sin(ang) * ruf * 0.55
+                    c1y = tr + dy * 0.36 - plen * 0.24
+                    c2x = tc + dx * 1.06 + math.sin(ang) * ruf * 0.65
+                    c2y = tr + dy * 0.68 + plen * 0.22
+                    x1 = tc + dx * 0.78 + tip_lag * 0.3
+                    y1 = tr + dy * 0.92 + plen * 0.56
 
-                # Cubic Bezier S-curve: arches outward/upward, then curls backward & downward at tip
-                p0x = np.full((1, 6), top_c, dtype=np.float32)
-                p0y = np.full((1, 6), top_r, dtype=np.float32)
-                p1x = (top_c + dir_x * p_len * 0.45)[None, :]
-                p1y = (top_r + dir_y * p_len * 0.45 - p_len * 0.28)[None, :]
-                p2x = (top_c + dir_x * p_len * 0.98)[None, :]
-                p2y = (top_r + dir_y * p_len * 0.80 + p_len * 0.10)[None, :]
-                p3x = (top_c + dir_x * p_len * 0.65)[None, :]
-                p3y = (top_r + dir_y * p_len * 0.95 + p_len * 0.52)[None, :]
-
-                cx = bp0 * p0x + bp1 * p1x + bp2 * p2x + bp3 * p3x
-                cy = bp0 * p0y + bp1 * p1y + bp2 * p2y + bp3 * p3y
-                tx = cx - np.roll(cx, 1, axis=0)
-                ty = cy - np.roll(cy, 1, axis=0)
-                tx[0, :] = p1x[0, :] - p0x[0, :]
-                ty[0, :] = p1y[0, :] - p0y[0, :]
-                t_norm = np.sqrt(tx * tx + ty * ty) + 1e-5
-                nx = -ty / t_norm
-                ny = (tx / t_norm) * 0.58
-
-                # Slender ribbon width with PETAL_RUFFLE sinusoidal margin
-                ruffle_env = 1.0 + 0.34 * np.sin(u_p[:, None] * 13.0 + np.arange(6)[None, :] * 2.1 + t * 0.9)
-                half_w = (np.sin(math.pi * u_p) ** 0.75)[:, None] * (0.90 if is_hero else 0.62) * ruffle_env
-
-                rx = (cx[:, :, None] + nx[:, :, None] * half_w[:, :, None] * v_p[None, None, :]).ravel()
-                ry = (cy[:, :, None] + ny[:, :, None] * half_w[:, :, None] * v_p[None, None, :]).ravel()
-                u_flat = np.broadcast_to(u_p[:, None, None], (len(u_p), 6, len(v_p))).ravel()
-                v_abs = np.broadcast_to(np.abs(v_p)[None, None, :], (len(u_p), 6, len(v_p))).ravel()
-
-                ci = np.round(rx).astype(np.int32)
-                ri = np.round(ry).astype(np.int32)
-                valid = (ri >= 0) & (ri < self.rows) & (ci >= 0) & (ci < self.cols)
-                if np.any(valid):
-                    ri_v, ci_v = ri[valid], ci[valid]
-                    uv, va = u_flat[valid], v_abs[valid]
-
-                    k_idx = np.arange(len(uv)) + idx * 11
-                    is_core = (uv > 0.18) & (uv < 0.82) & (va < 0.50)
-                    is_gorakee = is_core & ((k_idx % 5) == 0)
-                    ch_v = np.where(
-                        is_gorakee,
-                        SECRET_CODES[k_idx % SECRET_LEN],
-                        np.where(is_core, petal_core_chars[k_idx % 5], np.where(va > 0.6, ord('~'), ord('*')))
-                    )
-
-                    if is_hero:
-                        is_edge_tip = (va > 0.60) | (uv > 0.78)
-                        is_base = (uv < 0.20)
-                        rr = np.where(is_base, 77, np.where(is_edge_tip, 255, (184 + uv * 42))).astype(np.uint8)
-                        rg = np.where(is_base, 4, np.where(is_edge_tip, (56 + uv * 46), (13 + uv * 12))).astype(np.uint8)
-                        rb = np.where(is_base, 11, np.where(is_edge_tip, (76 + uv * 42), (30 + uv * 16))).astype(np.uint8)
-                        glow_val = 2
+                    # Assign volumetric blood-red depth & thin edge highlights (never white blobs!)
+                    if p_i % 4 == 0:
+                        shade = 0.0  # deep arterial crimson (#4a040b -> #8f0916)
+                        pw = 2.6 if tier == 3 else 1.8
+                    elif p_i % 3 == 0:
+                        shade = 2.0  # blood-red with thin 0.8px scarlet-coral edge sheen (#ff4d5e)
+                        pw = 2.2 if tier == 3 else 1.6
                     else:
-                        rr = (89 + uv * 69).astype(np.uint8)
-                        rg = (6 + uv * 5).astype(np.uint8)
-                        rb = (14 + uv * 12).astype(np.uint8)
-                        glow_val = 0
+                        shade = 1.0  # rich blood-red (#c90e20 -> #e8172c)
+                        pw = 1.9 if tier == 3 else 1.5
 
-                    self.char_codes[ri_v, ci_v] = ch_v
-                    self.r_arr[ri_v, ci_v] = rr
-                    self.g_arr[ri_v, ci_v] = rg
-                    self.b_arr[ri_v, ci_v] = rb
-                    self.a_arr[ri_v, ci_v] = 248 if is_hero else 210
-                    self.glow_arr[ri_v, ci_v] = glow_val
+                    petals.extend([tc, tr, c1x, c1y, c2x, c2y, x1, y1, pw, shade, 0.94 if tier == 3 else 0.82])
 
-                # 4. 20 Long, Airy, Fluid J-Curved Cubic Bezier Stamens (sweeping far beyond petals!)
-                n_st = 20 if is_hero else 14
-                st_ang = np.linspace(0.0, 2.0 * math.pi, n_st, endpoint=False, dtype=np.float32) + phase * 0.15
-                st_len = bloom_rad * (1.85 + 0.30 * np.sin(np.arange(n_st) * 2.1 + idx))
-                sdx = np.cos(st_ang) * st_len * 1.65
-                sdy = np.sin(st_ang) * st_len * 0.55
+                    # Lacy micro-ASCII (*, :, ~, g, o, r, a, k, e, e) along petal curves
+                    if p_i % 2 == 0:
+                        mid_x = (tc + 3 * c1x + 3 * c2x + x1) * 0.125
+                        mid_y = (tr + 3 * c1y + 3 * c2y + y1) * 0.125
+                        ci = int(round(mid_x * (self.cols - 1)))
+                        ri = int(round(mid_y * (self.rows - 1)))
+                        if 0 <= ri < self.rows and 0 <= ci < self.cols:
+                            self.char_codes[ri, ci] = int(self.lily_ascii_chars[(idx * 5 + p_i) % len(self.lily_ascii_chars)])
+                            self.r_arr[ri, ci] = 232 if shade >= 1.0 else 143
+                            self.g_arr[ri, ci] = 45 if shade == 2.0 else 18
+                            self.b_arr[ri, ci] = 60 if shade == 2.0 else 32
+                            self.a_arr[ri, ci] = 210 if tier == 3 else 175
 
-                # Signature J-curve: droop slightly out of cup, sweep wide, hook fluidly upward at tip
-                s0x = top_c
-                s0y = top_r
-                s1x = (top_c + sdx * 0.35)[None, :]
-                s1y = (top_r + sdy * 0.40 + st_len * 0.16)[None, :]
-                s2x = (top_c + sdx * 0.92 + tip_lag * 0.50)[None, :]
-                s2y = (top_r + sdy * 0.62 - st_len * 0.18)[None, :]
-                s3x = (top_c + sdx * 1.12 + tip_lag)[None, :]
-                s3y = (top_r + sdy * 0.42 - st_len * 0.85)[None, :]
-
-                sx = (bs0[:, None] * s0x + bs1[:, None] * s1x + bs2[:, None] * s2x + bs3[:, None] * s3x).ravel()
-                sy = (bs0[:, None] * s0y + bs1[:, None] * s1y + bs2[:, None] * s2y + bs3[:, None] * s3y).ravel()
-                us_flat = np.broadcast_to(u_s[:, None], (len(u_s), n_st)).ravel()
-
-                sci = np.round(sx).astype(np.int32)
-                sri = np.round(sy).astype(np.int32)
-                sv = (sri >= 0) & (sri < self.rows) & (sci >= 0) & (sci < self.cols)
-                if np.any(sv):
-                    sri_v, sci_v, usv = sri[sv], sci[sv], us_flat[sv]
-                    is_anther = usv > 0.94
-                    st_k = np.arange(len(usv)) + idx * 3
-                    s_ch = np.where(is_anther, ord('*'), stamen_chars[st_k % 4])
-
-                    if is_hero:
-                        self.char_codes[sri_v, sci_v] = s_ch
-                        self.r_arr[sri_v, sci_v] = 255
-                        self.g_arr[sri_v, sci_v] = np.where(is_anther, 195, (42 + usv * 48)).astype(np.uint8)
-                        self.b_arr[sri_v, sci_v] = np.where(is_anther, 118, (60 + usv * 35)).astype(np.uint8)
-                        self.a_arr[sri_v, sci_v] = np.where(is_anther, 255, 205)
-                        self.glow_arr[sri_v, sci_v] = np.where(is_anther, 3, 2)
-                    else:
-                        self.char_codes[sri_v, sci_v] = s_ch
-                        self.r_arr[sri_v, sci_v] = np.where(is_anther, 210, 145)
-                        self.g_arr[sri_v, sci_v] = np.where(is_anther, 120, 16)
-                        self.b_arr[sri_v, sci_v] = np.where(is_anther, 75, 28)
-                        self.a_arr[sri_v, sci_v] = np.where(is_anther, 215, 165)
-                        self.glow_arr[sri_v, sci_v] = 0
+            return (
+                np.array(stems, dtype=np.float32),
+                np.array(stamens, dtype=np.float32),
+                np.array(petals, dtype=np.float32),
+            )
 
     dims = window.getGardenDimensions()
     garden = MidnightGarden(dims[0], dims[1])
