@@ -605,28 +605,62 @@
     C_STAR_CHARS = np.array([ord('.'), ord('+'), ord('*'), ord('✦')], dtype=np.uint16)
 
     # ============================================================================
-    # FARMHOUSE TREES (v2 — high-contrast moonlit)
+    # V3 SETUP: 4-Pine Grove + Solo Weeping Willow + Fireflies + Sparkles
     # ============================================================================
-    _willow_rng = random.Random(42)
+    _v3_rng = random.Random(42)
 
-    # Nocturnal Pine & Oak Silhouettes flanking the farmhouse (x = 0.02 to 0.38)
+    # 1. Woodland Grove of 4 Pine Trees on the Right Side of the Farmhouse
     FOREST_TREES = [
-        {"x": 0.03,  "base_y": 0.64, "h": 0.25, "w": 0.055},
-        {"x": 0.075, "base_y": 0.64, "h": 0.31, "w": 0.068},
-        {"x": 0.125, "base_y": 0.64, "h": 0.22, "w": 0.050},
-        {"x": 0.32,  "base_y": 0.64, "h": 0.21, "w": 0.052},
-        {"x": 0.365, "base_y": 0.64, "h": 0.16, "w": 0.042},
+        {"x": 0.295, "base_y": 0.642, "h": 0.23, "w": 0.052},
+        {"x": 0.335, "base_y": 0.642, "h": 0.29, "w": 0.064},
+        {"x": 0.378, "base_y": 0.642, "h": 0.21, "w": 0.048},
+        {"x": 0.415, "base_y": 0.642, "h": 0.16, "w": 0.040},
     ]
 
-    # Dense Weeping Willow Canopy Strands (anchored at x = 0.115, y = 0.37)
+    # 2. Solo Weeping Willow Canopy Strands (Anchored at x = 0.088, y = 0.37)
+    WILLOW_CENTER_X = 0.088
     WILLOW_STRANDS = []
-    for _i in range(68):
-        _t_span = (_i / 67.0) * 2 - 1  # -1 to 1 across canopy
-        _bx = 0.115 + _t_span * 0.095
-        _by = 0.37 + (_t_span * _t_span) * 0.045 + _willow_rng.uniform(-0.012, 0.012)
-        _length = _willow_rng.uniform(0.17, 0.27) * (1.0 - 0.22 * abs(_t_span))
-        _phase = _willow_rng.uniform(0, 2 * math.pi)
+    for _i in range(74):
+        _t_span = (_i / 73.0) * 2 - 1  # -1 to 1 across canopy
+        _bx = WILLOW_CENTER_X + _t_span * 0.088
+        _by = 0.37 + (_t_span * _t_span) * 0.045 + _v3_rng.uniform(-0.012, 0.012)
+        _length = _v3_rng.uniform(0.17, 0.265) * (1.0 - 0.22 * abs(_t_span))
+        _phase = _v3_rng.uniform(0, 2 * math.pi)
         WILLOW_STRANDS.append((_bx, _by, _length, _phase, _t_span))
+
+    # 3. Golden-Amber Fireflies Under Willow & Near Farmhouse Porch (22 total)
+    WILLOW_FIREFLIES = []
+    for _i in range(22):
+        if _i < 15:
+            _fx = _v3_rng.uniform(0.025, 0.165)
+            _fy = _v3_rng.uniform(0.49, 0.645)
+        else:
+            _fx = _v3_rng.uniform(0.175, 0.275)
+            _fy = _v3_rng.uniform(0.57, 0.645)
+        WILLOW_FIREFLIES.append({
+            "bx": _fx,
+            "by": _fy,
+            "rx": _v3_rng.uniform(0.008, 0.022),
+            "ry": _v3_rng.uniform(0.006, 0.016),
+            "spd": _v3_rng.uniform(0.45, 1.15),
+            "phase": _v3_rng.uniform(0, 2 * math.pi),
+            "char": _v3_rng.choice(["*", "·", "✦"]),
+        })
+
+    # 4. Shooting Star Golden-Crimson Sparkle Trail Particles
+    STAR_SPARKLES = []
+
+    def emit_star_sparkles(sx, sy, count=3):
+        for _ in range(count):
+            STAR_SPARKLES.append({
+                "x": sx + random.uniform(-0.006, 0.006),
+                "y": sy + random.uniform(-0.006, 0.006),
+                "vx": random.uniform(-0.008, 0.008),
+                "vy": random.uniform(0.004, 0.018),
+                "life": 1.0,
+                "is_gold": random.random() > 0.35,
+                "ch": random.choice(["✦", "*", "·", "+"]),
+            })
 
     class MidnightGarden:
         def __init__(self, rows, cols):
@@ -638,7 +672,7 @@
             self.shooting_stars = []
             self.ripples = []
             self.raindrops = []
-            self.fireflies = []
+            self.fireflies = []   # old scattered fireflies removed; see WILLOW_FIREFLIES
 
             self.resize(rows, cols)
             self._init_particles()
@@ -774,37 +808,29 @@
                               np.where((yg_i % 2) == 0, ord('#'), ord(':')))
 
         def _init_lilies(self):
-            # ========================================================================
-            # BOTTOM-EDGE LILY CARPET (v2 — full width, clear pond)
-            # All lilies sit at y = 0.95 → 1.03, keeping the entire pond 100% open.
-            #   Tier 2 (back row): 28 blooms, petals=7, stamens=20
-            #   Tier 3 (hero row): 18 blooms, petals=8, stamens=26
-            # ========================================================================
+            # Bottom-edge full-width lily carpet (from previous v2)
             lily_rng = random.Random(99)
-            self.bg_lilies = []   # No distant horizon bank — pond stays clear
+            self.bg_lilies = []
             self.fg_lilies = []
 
-            # Back Foreground Row along the Bottom Edge (28 medium blooms)
             for i in range(28):
                 lx = 0.02 + (i / 27.0) * 0.96 + lily_rng.uniform(-0.008, 0.008)
                 by = lily_rng.uniform(0.95, 0.99)
-                h_n = lily_rng.uniform(0.065, 0.115)       # keeps blooms in bottom 15%
-                rad = lily_rng.uniform(0.032, 0.046)       # "scale" from user spec
+                h_n = lily_rng.uniform(0.065, 0.115)
+                rad = lily_rng.uniform(0.032, 0.046)
                 bend = lily_rng.uniform(-0.006, 0.006)
                 phase = lily_rng.uniform(0, 6.28)
                 self.fg_lilies.append((lx, by, h_n, rad, bend, phase, 2))
 
-            # Front Hero Row along the Very Bottom Edge (18 large blooms)
             for i in range(18):
                 lx = 0.03 + (i / 17.0) * 0.94 + lily_rng.uniform(-0.01, 0.01)
                 by = lily_rng.uniform(0.99, 1.03)
-                h_n = lily_rng.uniform(0.095, 0.155)       # frames bottom without blocking pond
+                h_n = lily_rng.uniform(0.095, 0.155)
                 rad = lily_rng.uniform(0.048, 0.066)
                 bend = lily_rng.uniform(-0.008, 0.008)
                 phase = lily_rng.uniform(0, 6.28)
                 self.fg_lilies.append((lx, by, h_n, rad, bend, phase, 3))
 
-            # Sort: tier 2 first (drawn behind), tier 3 last (drawn on top)
             self.fg_lilies.sort(key=lambda x: x[6])
 
             self.lily_ascii_chars = np.array(
@@ -822,16 +848,8 @@
                     float(self.rng.uniform(-0.007, -0.003)),
                     int(self.rng.integers(0, 2))
                 ])
-
+            # Old scattered fireflies removed. WILLOW_FIREFLIES (v3) handles all fireflies.
             self.fireflies = []
-            for _ in range(26):
-                self.fireflies.append([
-                    float(self.rng.uniform(0.05, 0.95)),
-                    float(self.rng.uniform(0.56, 0.96)),
-                    float(self.rng.uniform(0.008, 0.018)),
-                    float(self.rng.uniform(0.0, 6.28)),
-                    float(self.rng.uniform(0.9, 1.9))
-                ])
 
         def spawn_shooting_star(self, target_xn=None, target_yn=None):
             if target_xn is None:
@@ -866,84 +884,79 @@
                     self.spawn_ripple(cx, cy, golden=True)
 
         # ========================================================================
-        # FARMHOUSE TREES (v2 — 100% visible, high-contrast, moonlit, magical)
+        # V3 TREES: 4-pine grove (right of farmhouse) + solo willow (left)
+        # Called BEFORE farmhouse rendering so trees sit behind/beside cottage.
         # ========================================================================
-        def _render_farmhouse_trees(self, t):
+        def _render_v3_trees(self, t):
             rows, cols = self.rows, self.cols
 
-            # ---- 1. High-Contrast Moonlit Pine Trees ----
+            # --- A. 4-PINE WOODLAND GROVE (x = 0.295 to 0.415) ---
             for tree in FOREST_TREES:
                 tx, by, th, tw = tree["x"], tree["base_y"], tree["h"], tree["w"]
                 r_top = int((by - th) * rows)
                 r_bot = int(by * rows)
                 for r in range(r_top, r_bot + 1):
-                    if r < 0 or r >= rows:
+                    if not (0 <= r < rows):
                         continue
                     prog = (r - r_top) / max(1, (r_bot - r_top))
                     half_w = tw * prog * (0.72 + 0.28 * abs(math.sin(prog * 14.0)))
                     c0 = int((tx - half_w) * cols)
                     c1 = int((tx + half_w) * cols)
                     for c in range(c0, c1 + 1):
-                        if c < 0 or c >= cols:
+                        if not (0 <= c < cols):
                             continue
                         norm_x = (c / cols - tx) / max(0.001, half_w)
-
                         if norm_x > 0.72:
-                            # Bright moonlit rim on the right (moon-facing) edge
+                            # Bright moonlit rim on right edge
                             self.char_codes[r, c] = ord('*')
                             self.r_arr[r, c] = 155
                             self.g_arr[r, c] = 205
                             self.b_arr[r, c] = 195
-                            self.a_arr[r, c] = int(0.85 * 255)   # 217
+                            self.a_arr[r, c] = int(0.85 * 255)
                         elif norm_x < -0.78:
                             # Dark left edge
                             self.char_codes[r, c] = ord(':')
                             self.r_arr[r, c] = 85
                             self.g_arr[r, c] = 130
                             self.b_arr[r, c] = 125
-                            self.a_arr[r, c] = int(0.62 * 255)   # 158
+                            self.a_arr[r, c] = int(0.62 * 255)
                         else:
-                            # Visible body (deep pine-emerald silhouette)
+                            # Visible pine-emerald body
                             self.char_codes[r, c] = ord('^') if (c + r) % 2 == 0 else ord('#')
                             self.r_arr[r, c] = 42
                             self.g_arr[r, c] = 74
                             self.b_arr[r, c] = 72
-                            self.a_arr[r, c] = int(0.88 * 255)   # 224
+                            self.a_arr[r, c] = int(0.88 * 255)
 
-            # ---- 2. Magical Weeping Willow Trunk (x = 0.115) ----
+            # --- B. SOLO WEEPING WILLOW TRUNK (x = 0.088) ---
             for step in range(32):
                 st = step / 31.0
-                tx = 0.115 - 0.008 * math.sin(st * math.pi)
+                tx = WILLOW_CENTER_X - 0.008 * math.sin(st * math.pi)
                 ty = 0.642 - st * 0.25
                 tc, tr = int(tx * cols), int(ty * rows)
                 if not (0 <= tr < rows):
                     continue
 
-                # Left column: deep bark
                 if 0 <= tc - 1 < cols:
                     self.char_codes[tr, tc - 1] = ord('|')
                     self.r_arr[tr, tc - 1] = 72
                     self.g_arr[tr, tc - 1] = 62
                     self.b_arr[tr, tc - 1] = 56
-                    self.a_arr[tr, tc - 1] = int(0.95 * 255)   # 242
-
-                # Center column: solid bark
+                    self.a_arr[tr, tc - 1] = int(0.95 * 255)
                 if 0 <= tc < cols:
                     self.char_codes[tr, tc] = ord('#')
                     self.r_arr[tr, tc] = 105
                     self.g_arr[tr, tc] = 92
                     self.b_arr[tr, tc] = 82
-                    self.a_arr[tr, tc] = int(0.95 * 255)       # 242
-
-                # Right column: moonlit bark edge
+                    self.a_arr[tr, tc] = int(0.95 * 255)
                 if 0 <= tc + 1 < cols:
                     self.char_codes[tr, tc + 1] = ord(':')
                     self.r_arr[tr, tc + 1] = 185
                     self.g_arr[tr, tc + 1] = 175
                     self.b_arr[tr, tc + 1] = 155
-                    self.a_arr[tr, tc + 1] = int(0.85 * 255)   # 217
+                    self.a_arr[tr, tc + 1] = int(0.85 * 255)
 
-            # ---- 3. Luminous Swaying Willow Tendrils (3-zone gradient) ----
+            # --- B2. SWAYING WILLOW TENDRILS (3-zone gradient) ---
             for bx, by, length, phase, side_t in WILLOW_STRANDS:
                 sway = math.sin(t * 0.75 + phase) * 0.009
                 steps = max(6, int(length * rows * 1.25))
@@ -957,21 +970,18 @@
                         continue
 
                     if frac < 0.25:
-                        # Deep emerald anchor zone
                         ch = ord('@') if s_idx % 2 == 0 else ord('#')
                         self.r_arr[r_i, c_i] = 58
                         self.g_arr[r_i, c_i] = 112
                         self.b_arr[r_i, c_i] = 96
-                        self.a_arr[r_i, c_i] = int(0.92 * 255)   # 235
+                        self.a_arr[r_i, c_i] = int(0.92 * 255)
                     elif frac < 0.75:
-                        # Bright emerald mid-zone
                         ch = ord('~') if s_idx % 2 == 0 else ord(':')
                         self.r_arr[r_i, c_i] = 95
                         self.g_arr[r_i, c_i] = 168
                         self.b_arr[r_i, c_i] = 145
-                        self.a_arr[r_i, c_i] = int(0.88 * 255)   # 224
+                        self.a_arr[r_i, c_i] = int(0.88 * 255)
                     else:
-                        # Glowing moonlit & fairy-dusted willow tips
                         ch = ord('*') if s_idx == steps - 1 else ord('.')
                         alpha = max(0.35, 0.95 * (1.0 - (frac - 0.75) * 2.0))
                         self.r_arr[r_i, c_i] = 185
@@ -981,27 +991,117 @@
 
                     self.char_codes[r_i, c_i] = ch
 
-            # ---- 4. Soft Bioluminescent Firefly Motes in the Willow Branches ----
-            # 18 pale green-gold motes drifting around the willow canopy
-            for k in range(18):
-                # Deterministic scatter across willow canopy (x 0.03-0.21, y 0.30-0.53)
-                mx = 0.03 + ((k * 37) % 100) / 100.0 * 0.18
-                my = 0.30 + ((k * 53) % 100) / 100.0 * 0.23
-                # Gentle drift
-                my += math.sin(t * 0.5 + k * 1.7) * 0.006
-                mx += math.cos(t * 0.4 + k * 2.3) * 0.004
-                # Pulse
-                pulse = 0.4 + 0.6 * (0.5 + 0.5 * math.sin(t * 1.5 + k * 1.3))
+        # ========================================================================
+        # V3 MAGIC: Willow reflection + Mist wisp + Porch lantern + Fireflies + Sparkles
+        # Called AFTER farmhouse/pond/lilies so these effects appear on top.
+        # ========================================================================
+        def _render_v3_magic(self, t, dt):
+            rows, cols = self.rows, self.cols
 
-                r_i = int(my * rows)
-                c_i = int(mx * cols)
+            # --- C. SHIMMERING WILLOW REFLECTION ON FAR-LEFT ---
+            pond_top, pond_bot = 0.655, 0.815
+            for r in range(int(pond_top * rows), int(pond_bot * rows)):
+                if not (0 <= r < rows):
+                    continue
+                ny = r / rows
+                dist = (ny - pond_top) / (pond_bot - pond_top)
+                ripple = math.sin(ny * 85.0 + t * 2.0) * 0.011
+                half_span = 0.068 * (1.0 - dist * 0.35)
+                if math.sin(ny * 110.0 - t * 2.6) > -0.2:
+                    c0 = int((WILLOW_CENTER_X + ripple - half_span) * cols)
+                    c1 = int((WILLOW_CENTER_X + ripple + half_span) * cols)
+                    alpha = 0.24 * (1.0 - dist * 0.78)
+                    a_val = int(max(0, min(255, alpha * 255)))
+                    for c in range(c0, c1 + 1, 2):
+                        if not (0 <= c < cols):
+                            continue
+                        self.char_codes[r, c] = ord('~') if (c + r) % 2 == 0 else ord(':')
+                        self.r_arr[r, c] = 115
+                        self.g_arr[r, c] = 195
+                        self.b_arr[r, c] = 170
+                        self.a_arr[r, c] = a_val
+
+            # --- D. GENTLE MIST WISP OVER POND SHORELINE (y = 0.648) ---
+            mist_shift = (t * 0.012) % 1.2 - 0.1
+            for c in range(int(0.02 * cols), int(0.98 * cols)):
+                if not (0 <= c < cols):
+                    continue
+                nx = c / cols
+                wave1 = math.sin(nx * 18.0 + t * 0.45) * 0.006
+                wave2 = math.cos(nx * 31.0 - t * 0.32) * 0.004
+                env = 0.5 + 0.5 * math.sin((nx - mist_shift) * math.pi * 2.2)
+                if env > 0.38:
+                    my = 0.648 + wave1 + wave2
+                    alpha = (env - 0.38) * 0.36
+                    r_i = int(my * rows)
+                    if 0 <= r_i < rows:
+                        self.char_codes[r_i, c] = ord('~') if c % 3 == 0 else ord('·')
+                        self.r_arr[r_i, c] = 175
+                        self.g_arr[r_i, c] = 202
+                        self.b_arr[r_i, c] = 235
+                        self.a_arr[r_i, c] = int(max(0, min(255, alpha * 255)))
+
+            # --- E. WARM FLICKERING PORCH LANTERN (x = 0.246, y = 0.614) ---
+            lx, ly = 0.246, 0.614
+            flicker = 0.78 + 0.22 * math.sin(t * 7.5) * math.cos(t * 11.3)
+            c_i = int(lx * cols)
+            r_i = int((ly - 0.006) * rows)
+            if 0 <= r_i < rows and 0 <= c_i < cols:
+                self.char_codes[r_i, c_i] = ord('|')
+                self.r_arr[r_i, c_i] = 120
+                self.g_arr[r_i, c_i] = 95
+                self.b_arr[r_i, c_i] = 75
+                self.a_arr[r_i, c_i] = int(0.85 * 255)
+            r_i = int(ly * rows)
+            if 0 <= r_i < rows and 0 <= c_i < cols:
+                self.char_codes[r_i, c_i] = ord('*')
+                self.r_arr[r_i, c_i] = 255
+                self.g_arr[r_i, c_i] = 224
+                self.b_arr[r_i, c_i] = 118
+                self.a_arr[r_i, c_i] = int(flicker * 255)
+                self.glow_arr[r_i, c_i] = 3
+
+            # --- F. GOLDEN-AMBER FIREFLIES UNDER WILLOW & PORCH ---
+            for ff in WILLOW_FIREFLIES:
+                fx = ff["bx"] + math.sin(t * ff["spd"] + ff["phase"]) * ff["rx"]
+                fy = ff["by"] + math.cos(t * ff["spd"] * 0.8 + ff["phase"]) * ff["ry"]
+                pulse = 0.2 + 0.8 * (0.5 + 0.5 * math.sin(t * 2.3 + ff["phase"] * 1.7))
+                r_i = int(fy * rows)
+                c_i = int(fx * cols)
                 if 0 <= r_i < rows and 0 <= c_i < cols:
-                    self.char_codes[r_i, c_i] = ord('*') if pulse > 0.6 else ord('·')
-                    self.r_arr[r_i, c_i] = 200
-                    self.g_arr[r_i, c_i] = 255
-                    self.b_arr[r_i, c_i] = 200
-                    self.a_arr[r_i, c_i] = int(pulse * 220)
-                    self.glow_arr[r_i, c_i] = 3
+                    self.char_codes[r_i, c_i] = ord(ff["char"])
+                    self.r_arr[r_i, c_i] = 255
+                    self.g_arr[r_i, c_i] = 232
+                    self.b_arr[r_i, c_i] = 130
+                    self.a_arr[r_i, c_i] = int(pulse * 255)
+                    if pulse > 0.45:
+                        self.glow_arr[r_i, c_i] = 3
+
+            # --- G. SHOOTING STAR GOLDEN-CRIMSON SPARKLES ---
+            for sp in STAR_SPARKLES[:]:
+                sp["x"] += sp["vx"] * dt
+                sp["y"] += sp["vy"] * dt
+                sp["life"] -= dt * 0.72
+                if sp["life"] <= 0:
+                    STAR_SPARKLES.remove(sp)
+                    continue
+                r_i = int(sp["y"] * rows)
+                c_i = int(sp["x"] * cols)
+                if 0 <= r_i < rows and 0 <= c_i < cols:
+                    self.char_codes[r_i, c_i] = ord(sp["ch"])
+                    if sp["is_gold"]:
+                        self.r_arr[r_i, c_i] = 255
+                        self.g_arr[r_i, c_i] = 226
+                        self.b_arr[r_i, c_i] = 135
+                        if sp["life"] > 0.6:
+                            self.glow_arr[r_i, c_i] = 3
+                    else:
+                        self.r_arr[r_i, c_i] = 255
+                        self.g_arr[r_i, c_i] = 82
+                        self.b_arr[r_i, c_i] = 102
+                        if sp["life"] > 0.6:
+                            self.glow_arr[r_i, c_i] = 2
+                    self.a_arr[r_i, c_i] = int(max(0, min(255, sp["life"] * 255)))
 
         def step_and_render(self):
             now = time.perf_counter()
@@ -1019,7 +1119,7 @@
             self.a_arr.fill(0)
             self.glow_arr.fill(0)
 
-            # 1. STARS & SHOOTING STARS
+            # 1. STARS & SHOOTING STARS (with sparkle emission)
             twinkle = 0.4 + 0.6 * np.sin(t * self.star_speed + self.star_phase)
             sr, sc = self.star_r, self.star_c
             self.char_codes[sr, sc] = self.star_char
@@ -1058,6 +1158,7 @@
                 if np.any(over_moon):
                     self.a_arr[over_moon] = (self.a_arr[over_moon] * 0.58).astype(np.uint8)
 
+            # SHOOTING STARS (with golden-crimson sparkle emission)
             alive_stars = []
             for st in self.shooting_stars:
                 sx, sy, vx, vy, age, life = st
@@ -1066,6 +1167,11 @@
                     sx += vx * dt
                     sy += vy * dt
                     st[0], st[1], st[4] = sx, sy, age
+
+                    # V3: Emit sparkles along the star's path (65% chance per frame)
+                    if random.random() < 0.65:
+                        emit_star_sparkles(sx, sy, 1)
+
                     fade = max(0.0, 1.0 - (age / life) ** 1.6)
                     trail = [ord('★'), ord('*'), ord('='), ord('~'), ord('-'), ord('-'), ord('.'), ord('.')]
                     for k, ch_c in enumerate(trail):
@@ -1085,9 +1191,10 @@
                     alive_stars.append(st)
             self.shooting_stars = alive_stars
 
-            # 3. TREES + FARMHOUSE + SMOKE
-            self._render_farmhouse_trees(t)
+            # 3. V3 TREES (replaces old tree rendering; drawn BEFORE farmhouse)
+            self._render_v3_trees(t)
 
+            # CHIMNEY SMOKE
             for k in range(18):
                 u = k / 17.0
                 sm_y = self.chimney_top_yn - u * 0.105
@@ -1102,6 +1209,7 @@
                     self.b_arr[ri, ci] = 195
                     self.a_arr[ri, ci] = int((1.0 - u * 0.85) * 195)
 
+            # WARM GOLDEN LIGHT POOL ON PORCH & GRASS
             pl = self.porch_light_pool
             if np.any(pl):
                 self.char_codes[pl] = ord('.')
@@ -1110,6 +1218,7 @@
                 self.b_arr[pl] = 68
                 self.a_arr[pl] = 145
 
+            # COTTAGE WALLS
             hw = self.house_walls
             self.char_codes[hw] = self.wall_chars[hw]
             self.r_arr[hw] = 88
@@ -1118,6 +1227,7 @@
             self.a_arr[hw] = 255
             self.glow_arr[hw] = 0
 
+            # PORCH
             hp = self.house_porch
             self.char_codes[hp] = ord('|')
             self.r_arr[hp] = 108
@@ -1125,6 +1235,7 @@
             self.b_arr[hp] = 68
             self.a_arr[hp] = 255
 
+            # ROOF
             hr = self.house_roof
             self.char_codes[hr] = self.roof_chars[hr]
             self.r_arr[hr] = 68
@@ -1132,6 +1243,7 @@
             self.b_arr[hr] = 58
             self.a_arr[hr] = 255
 
+            # ROOF MOONLIT RIM
             hrm = self.house_rim
             self.char_codes[hrm] = self.roof_chars[hrm]
             self.r_arr[hrm] = 145
@@ -1139,6 +1251,7 @@
             self.b_arr[hrm] = 192
             self.a_arr[hrm] = 255
 
+            # CHIMNEY
             hc = self.house_chimney
             self.char_codes[hc] = ord('#')
             self.r_arr[hc] = 96
@@ -1146,6 +1259,7 @@
             self.b_arr[hc] = 56
             self.a_arr[hc] = 255
 
+            # WINDOW GLOW
             wg = self.win_glow_mask
             self.char_codes[wg] = ord('@')
             self.r_arr[wg] = 255
@@ -1154,6 +1268,7 @@
             self.a_arr[wg] = 255
             self.glow_arr[wg] = 3
 
+            # WINDOW FRAME
             wf = self.win_frame_mask
             self.char_codes[wf] = ord('+')
             self.r_arr[wf] = 34
@@ -1217,6 +1332,7 @@
                 self.a_arr[pm] = ra
                 self.glow_arr[pm] = 0
 
+            # RIPPLES
             alive_ripples = []
             for rip in self.ripples:
                 rx, ry, age, life, golden = rip
@@ -1249,7 +1365,7 @@
             # 5. SPIDER LILIES (bottom-edge carpet)
             stem_buf, stamen_buf, petal_buf = self._render_spider_lilies(t)
 
-            # 6. RAIN & FIREFLIES
+            # 6. SUPER-SLOW RAIN
             for drop in self.raindrops:
                 dx_n, dy_n, vy_n, vx_n, c_var = drop
                 dy_n += vy_n * dt
@@ -1278,25 +1394,8 @@
                         self.b_arr[ri, ci] = 240
                         self.a_arr[ri, ci] = 72
 
-            for fly in self.fireflies:
-                fx, fy, fvy, fphase, fspeed = fly
-                fy -= fvy * dt
-                fx += math.sin(t * 0.9 + fphase) * 0.008 * dt
-                if fy < 0.50:
-                    fy = 0.97
-                    fx = float(self.rng.uniform(0.05, 0.95))
-                fly[0], fly[1] = fx, fy
-
-                ri = int(fy * (self.rows - 1))
-                ci = int(fx * (self.cols - 1))
-                if 0 <= ri < self.rows and 0 <= ci < self.cols:
-                    pulse = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * fspeed * 2.2 + fphase))
-                    self.char_codes[ri, ci] = ord('*') if pulse > 0.7 else ord('·')
-                    self.r_arr[ri, ci] = 255
-                    self.g_arr[ri, ci] = 224
-                    self.b_arr[ri, ci] = 125
-                    self.a_arr[ri, ci] = int(pulse * 245)
-                    self.glow_arr[ri, ci] = 3
+            # 7. V3 MAGIC (willow reflection + mist + lantern + fireflies + sparkles)
+            self._render_v3_magic(t, dt)
 
             window.renderAsciiFrame(
                 self.rows, self.cols,
@@ -1330,31 +1429,11 @@
             stamens = []
             petals = []
 
-            # 1. (Empty — bg_lilies is empty; horizon bank removed to keep pond clear)
+            # 1. bg_lilies is empty — pond stays 100% open
             for bx, by, rad, phase in self.bg_lilies:
-                sway = math.sin(t * 0.55 + phase) * 0.003
-                tc = bx + sway
-                tr = by
-                stems.extend([bx, by + 0.03, bx + sway * 0.4, by + 0.015, tc, tr, 1.2, 0.55])
-                for s_i in range(10):
-                    ang = -math.pi * 1.15 + (s_i / 9.0) * (math.pi * 1.30) + 0.12 * math.sin(s_i * 2.3 + phase)
-                    slen = rad * (1.55 + 0.35 * math.sin(s_i * 1.9 + phase))
-                    x1 = tc + math.cos(ang) * slen * 0.55
-                    y1 = tr + math.sin(ang) * slen * 0.90
-                    cx = tc + (x1 - tc) * 0.5
-                    cy = tr + (y1 - tr) * 0.45 - slen * 0.12
-                    stamens.extend([tc, tr, cx, cy, x1, y1, 0.32, 1.0])
-                for p_i in range(8):
-                    ang = -math.pi * 1.08 + (p_i / 7.0) * (math.pi * 1.16) + 0.2 * math.sin(p_i * 2.9 + phase)
-                    plen = rad * (0.75 + 0.25 * math.sin(p_i * 3.1 + phase))
-                    dx = math.cos(ang) * plen * 0.55
-                    dy = math.sin(ang) * plen * 0.85
-                    c1x = tc + dx * 0.45; c1y = tr + dy * 0.40 - plen * 0.20
-                    c2x = tc + dx * 1.02; c2y = tr + dy * 0.70 + plen * 0.18
-                    x1 = tc + dx * 0.82; y1 = tr + dy * 0.90 + plen * 0.45
-                    petals.extend([tc, tr, c1x, c1y, c2x, c2y, x1, y1, 1.35, 0.0 if p_i % 3 == 0 else 1.0, 0.62])
+                pass
 
-            # 2. Bottom-edge Lily Carpet (28 tier-2 + 18 tier-3, full width, sorted)
+            # 2. Bottom-edge Lily Carpet
             for idx, (bx, by, h_n, rad, bend, phase, tier) in enumerate(self.fg_lilies):
                 wind = math.sin(t * 0.65 + phase) + 0.3 * math.sin(t * 1.4 + phase)
                 wind_lag = math.sin(t * 0.65 + phase - 0.5) + 0.3 * math.sin(t * 1.4 + phase - 0.7)
@@ -1364,19 +1443,14 @@
                 tc = bx + bend + sway
                 tr = by - h_n
 
-                # Slender Fluted Stem
                 stems.extend([bx, by, bx + bend * 0.45 + sway * 0.35, by - h_n * 0.5,
                               tc, tr, 2.6 if tier == 3 else 1.8, 0.92 if tier == 3 else 0.78])
                 self._sprinkle_lacy_ascii([bx, tc], [by, tr], 8 if tier == 3 else 5,
                                           42, 74, 52, 165, [ord('|'), ord(':')])
 
-                # Petals & Stamens per v2 spec:
-                #   tier 3 → 8 petals, 26 stamens
-                #   tier 2 → 7 petals, 20 stamens
                 n_pet = 8 if tier == 3 else 7
                 n_st = 26 if tier == 3 else 20
 
-                # Needle-Thin Radiating Stamens
                 for s_i in range(n_st):
                     ang = -math.pi * 1.22 + (s_i / max(1, n_st - 1)) * (math.pi * 1.44) + 0.08 * math.sin(s_i * 3.1 + phase)
                     slen = rad * (1.80 + 0.58 * (0.5 + 0.5 * math.sin(s_i * 2.7 + phase)))
@@ -1396,7 +1470,6 @@
                             self.b_arr[ri, ci] = 125
                             self.a_arr[ri, ci] = 115
 
-                # Narrow, Undulating Wavy Ribbon Petals
                 for p_i in range(n_pet):
                     ang = -math.pi * 1.15 + (p_i / max(1, n_pet - 1)) * (math.pi * 1.30) + 0.24 * math.sin(p_i * 2.9 + phase)
                     plen = rad * (0.72 + 0.34 * (0.5 + 0.5 * math.sin(p_i * 3.7 + phase)))
