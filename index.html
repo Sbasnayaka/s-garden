@@ -652,8 +652,9 @@
     # V10 NEW: Dracula 60-second lifecycle constants
     # ═══════════════════════════════════════════════════════════════════
     DRACULA_FIRST_DELAY    = 5.0     # first auto-appearance after page load
-    DRACULA_REPEAT_PERIOD  = 75.0    # start-to-start period of auto-appearances
-    DRACULA_DURATION       = 30.0    # bat → smoke burst → Dracula → wisps
+    DRACULA_REPEAT_PERIOD  = 85.0    # start-to-start period of auto-appearances
+    DRACULA_DURATION       = 35.0    # bat → smoke burst → Dracula → huge smoke vanish
+    DRACULA_VANISH_START   = 30.5    # Dracula erupts into an expanding smoke billow
     DRAC_SCALE             = 1.13    # design units → ~32 cols × 34 rows
     SWAN_SCALE             = 1.6     # design units → ~28 cols × 16 rows
 
@@ -717,6 +718,18 @@
         {"x": 0.335, "base_y": 0.642, "h": 0.29, "w": 0.064},
         {"x": 0.378, "base_y": 0.642, "h": 0.21, "w": 0.048},
         {"x": 0.415, "base_y": 0.642, "h": 0.16, "w": 0.040},
+    ]
+
+    # 8 additional pines/firs tapering from the grove into a deep dark forest
+    DEEP_FOREST_TREES = [
+        {"x": 0.445, "base_y": 0.640, "h": 0.24, "w": 0.052},
+        {"x": 0.468, "base_y": 0.637, "h": 0.20, "w": 0.046},
+        {"x": 0.492, "base_y": 0.643, "h": 0.22, "w": 0.048},
+        {"x": 0.515, "base_y": 0.636, "h": 0.17, "w": 0.040},
+        {"x": 0.540, "base_y": 0.641, "h": 0.19, "w": 0.044},
+        {"x": 0.563, "base_y": 0.638, "h": 0.14, "w": 0.036},
+        {"x": 0.588, "base_y": 0.645, "h": 0.13, "w": 0.034},
+        {"x": 0.612, "base_y": 0.635, "h": 0.11, "w": 0.032},
     ]
 
     WILLOW_CENTER_X = 0.088
@@ -822,9 +835,9 @@
             # V11: two white swans on opposite sides, swimming in opposite phase
             self.swans = [
                 {"x": 0.16, "y": 0.715, "x_min": 0.16, "x_max": 0.42,
-                 "dir": 1, "speed": 0.005, "phase": 0.0},
+                 "dir": 1, "speed": 0.008, "phase": 0.0},
                 {"x": 0.82, "y": 0.755, "x_min": 0.56, "x_max": 0.82,
-                 "dir": -1, "speed": 0.005, "phase": math.pi},
+                 "dir": -1, "speed": 0.008, "phase": math.pi},
             ]
 
             self.resize(rows, cols)
@@ -868,6 +881,7 @@
             self._build_moon()
             self._build_farmhouse()
             self._build_willow_crown()
+            self._build_deep_forest()
             self._build_willow_geometry()
 
             # V11: wide midnight pond spanning y ≈ 0.65 – 0.85
@@ -922,6 +936,43 @@
             self.moon_g = np.clip(207 + lum * 39, 0, 255).astype(np.uint8)
             self.moon_b = np.clip(184 + lum * 43, 0, 255).astype(np.uint8)
             self.moon_a = np.clip(limb * 255 + 45, 140, 255).astype(np.uint8)
+
+        def _build_deep_forest(self):
+            """Static layer for the 8 deep-forest pines (vectorised, built on resize)."""
+            rows, cols = self.rows, self.cols
+            mask = np.zeros((rows, cols), dtype=bool)
+            ch = np.zeros((rows, cols), dtype=np.uint16)
+            cr = np.zeros((rows, cols), dtype=np.uint8)
+            cg = np.zeros((rows, cols), dtype=np.uint8)
+            cb = np.zeros((rows, cols), dtype=np.uint8)
+            ca = np.zeros((rows, cols), dtype=np.uint8)
+            col_xn = np.arange(cols, dtype=np.float32) / cols
+            col_i = np.arange(cols, dtype=np.int32)
+            # Tallest first so the shorter, nearer-looking trees overlap them
+            for tree in sorted(DEEP_FOREST_TREES, key=lambda d: -d["h"]):
+                tx, by, th, tw = tree["x"], tree["base_y"], tree["h"], tree["w"]
+                r_top = int((by - th) * rows)
+                r_bot = int(by * rows)
+                rr = np.arange(max(0, r_top), min(rows, r_bot + 1), dtype=np.int32)
+                if rr.size == 0:
+                    continue
+                prog = (rr - r_top) / max(1, r_bot - r_top)
+                half_w = tw * prog * (0.70 + 0.30 * np.abs(np.sin(prog * 13.0 + tx * 40.0)))
+                nx = (col_xn[None, :] - tx) / np.maximum(0.001, half_w[:, None])
+                inside = np.abs(nx) <= 1.0
+                R = rr[:, None]
+                rim = nx > 0.70
+                shade = nx < -0.78
+                t_ch = np.where(rim, ord(':'), np.where(shade, ord('.'),
+                       np.where(((col_i[None, :] + R) % 2) == 0, ord('^'), ord('#'))))
+                sub = (slice(rr[0], rr[-1] + 1), slice(None))
+                mask[sub] |= inside
+                ch[sub] = np.where(inside, t_ch, ch[sub])
+                cr[sub] = np.where(inside, np.where(rim, 118, np.where(shade, 34, 22)), cr[sub])
+                cg[sub] = np.where(inside, np.where(rim, 168, np.where(shade, 58, 42)), cg[sub])
+                cb[sub] = np.where(inside, np.where(rim, 168, np.where(shade, 62, 46)), cb[sub])
+                ca[sub] = np.where(inside, np.where(rim, 204, np.where(shade, 150, 224)), ca[sub])
+            self.deep_forest = (mask, ch, cr, cg, cb, ca)
 
         def _build_willow_crown(self):
             """Tiered, rounded foliage clumps along the arching limbs."""
@@ -1500,6 +1551,43 @@
 
             self._blit(GR, GC, vis, L_ch, L_r, L_g, L_b, L_a, L_gl)
 
+        def _draw_dracula_vanish(self, cx, cy, t, q):
+            """30.5–35s: expanding billow of obsidian-violet + silver-grey smoke
+            with crimson ember sparks, growing to 2.2× the cloak's width and
+            fading out completely by q = 1."""
+            cc = int(round(cx * (self.cols - 1)))
+            rr = int(round(cy * (self.rows - 1)))
+            DR, DC, GR, GC, inb = self._local_grid(cc, rr, 38, 27)
+            X = DC * CELL_ASPECT
+            Y = DR - 2.0                                    # billow centred on the cloak
+            grow = 1.0 - (1.0 - q) ** 2.2                   # fast eruption, slow spread
+            rx = 7.0 + (2.2 * 8.4 - 7.0) * grow             # cloak half-width ≈ 8.4 → 2.2×
+            ry = 13.0 + (21.0 - 13.0) * grow
+            rad = np.sqrt((X / rx) ** 2 + (Y / ry) ** 2)
+            ang = np.arctan2(Y, X)
+            dens = ((1.0 - rad)
+                    + 0.30 * np.sin(ang * 5.0 + rad * 6.0 - t * 2.2)
+                    + 0.20 * np.sin(X * 0.8 + Y * 0.6 + t * 1.5) * np.cos(X * 0.5 - Y * 0.9 - t * 1.1)
+                    - 0.55 * grow * np.clip(0.55 - rad, 0.0, 1.0))      # core thins as it billows out
+            fade = (1.0 - q) ** 1.3
+            m = inb & (dens > 0.05) & (rad < 1.35)
+            if not np.any(m):
+                return
+            ch = np.where(dens > 0.75, ord('@'), np.where(dens > 0.55, ord('#'),
+                 np.where(dens > 0.35, ord('~'), np.where(dens > 0.18, ord(':'), ord('.'))))).astype(np.uint16)
+            # Dense core obsidian-violet → wispy edges silver-grey (greyer as it spreads)
+            silver = np.clip((0.75 - dens) * 1.4 + 0.35 * q, 0.0, 1.0)
+            cr = 70 + (172 - 70) * silver
+            cg = 56 + (176 - 56) * silver
+            cb = 100 + (196 - 100) * silver
+            self._blit(GR, GC, m, ch, cr, cg, cb, 255 * 0.92 * fade * np.clip(dens * 2.5, 0.25, 1.0))
+            # Faint crimson ember sparks
+            h = np.sin(DC * 12.9898 + DR * 78.233 + math.floor(t * 7.0) * 2.7) * 43758.5453
+            h = h - np.floor(h)
+            em = m & (h > 0.955) & (dens > 0.15)
+            self._blit(GR, GC, em, np.where(h > 0.985, ord('*'), ord('·')).astype(np.uint16),
+                       255, 36, 66, 255 * 0.85 * fade, 2)
+
         def _render_dracula_metamorphosis(self, t, dt):
             if not self.dracula_seq["active"]:
                 self.dracula_seq["cooldown"] -= dt
@@ -1530,14 +1618,26 @@
                 cx = tx + math.sin(t * 0.5) * 0.002
                 cy = ty + math.sin(t * 0.9) * 0.004          # gentle hover
                 appear = min(1.0, (seq_t - 5.2) / 1.0)
-                dissolve = max(0.0, min(1.0, (seq_t - 26.0) / 4.0))
-                self._draw_dracula_figure(cx, cy, t, appear, dissolve)
+                q = max(0.0, (seq_t - DRACULA_VANISH_START) / (DRACULA_DURATION - DRACULA_VANISH_START))
+                dissolve = min(1.0, q * 2.2)                 # body breaks up in ~2s
+                if dissolve < 1.0:
+                    self._draw_dracula_figure(cx, cy, t, appear, dissolve)
+                if q > 0.0:
+                    self._draw_dracula_vanish(cx, cy, t, min(1.0, q))
 
         # ═══════════════════════════════════════════════════════════════
         # V3 TREES (unchanged)
         # ═══════════════════════════════════════════════════════════════
         def _render_v3_trees(self, t):
             rows, cols = self.rows, self.cols
+
+            # Deep dark forest behind/right of the grove (static, precomputed)
+            fm, fch, fr, fg, fb, fa = self.deep_forest
+            self.char_codes[fm] = fch[fm]
+            self.r_arr[fm] = fr[fm]
+            self.g_arr[fm] = fg[fm]
+            self.b_arr[fm] = fb[fm]
+            self.a_arr[fm] = fa[fm]
 
             for tree in FOREST_TREES:
                 tx, by, th, tw = tree["x"], tree["base_y"], tree["h"], tree["w"]
