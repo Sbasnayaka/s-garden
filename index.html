@@ -184,7 +184,7 @@
   <div id="vintage-vignette"></div>
   <div id="film-grain"></div>
 
-  <div id="sky-hint">Click the sky for a shooting star · Tap the pond for ripples · Click the moon for Dracula</div>
+  <div id="sky-hint">Click the sky for a shooting star · Tap the pond for ripples · Click the moon for Magic</div>
 
   <div id="controls-bar">
     <button id="sound-toggle-btn" class="garden-btn" type="button">♪ Rain &amp; Chimes</button>
@@ -194,18 +194,17 @@
   <div id="note-backdrop" role="dialog" aria-modal="true" aria-labelledby="note-heading">
     <div id="note-card">
       <button id="close-note-btn" type="button" aria-label="Close note">✕</button>
-      <div class="note-ornament">✦ ── LYCORIS RADIATA ── ✦</div>
+      <div class="note-ornament">✦ ── ⋆˚꩜｡ ── ✦</div>
       <h2 id="note-heading">Dearest Gorakee,</h2>
       <p>
-        May your birthday glow as quietly and magically as a midnight garden under a
-        champagne moon—where the rain falls softly, the pond holds every star, and the
-        blood-red spider lilies bloom just for you.
+        May your future glow as quietly and magically as a midnight garden under a
+        champagne moon where the rain falls softly, the pond holds every star, and the
+        flowers bloom just for youuuu.
       </p>
       <p>
-        Wishing you a year filled with warmth, wonder, peaceful nights, and unforgettable
-        moments. Happy Birthday!
+        Wishing you a Cupiri Birthday!!!! gdkkk gdk godaaaaak money money hambena peaceful future ekak labeewaa esswah puhhh!!!
       </p>
-      <div class="note-signature">— With warmest wishes ♥</div>
+      <div class="note-signature">— samee ♥</div>
     </div>
   </div>
 
@@ -651,10 +650,9 @@
     # ═══════════════════════════════════════════════════════════════════
     # V10 NEW: Dracula 60-second lifecycle constants
     # ═══════════════════════════════════════════════════════════════════
-    DRACULA_FIRST_DELAY    = 5.0     # first auto-appearance after page load
-    DRACULA_REPEAT_PERIOD  = 85.0    # start-to-start period of auto-appearances
-    DRACULA_DURATION       = 35.0    # bat → smoke burst → Dracula → huge smoke vanish
-    DRACULA_VANISH_START   = 30.5    # Dracula erupts into an expanding smoke billow
+    # Dracula appears ONLY when the moon is clicked (no auto-start / auto-repeat)
+    DRACULA_DURATION       = 16.7    # bat 3.5s → smoke 1.7s → Dracula 7s → vanish 4.5s
+    DRACULA_VANISH_START   = 12.2    # Dracula erupts into an expanding smoke billow
     DRAC_SCALE             = 1.13    # design units → ~32 cols × 34 rows
     SWAN_SCALE             = 1.6     # design units → ~28 cols × 16 rows
 
@@ -826,7 +824,6 @@
             self.dracula_seq = {
                 "active": False,
                 "timer": 0.0,
-                "cooldown": DRACULA_FIRST_DELAY,
                 "x": 0.61,
                 "y": 0.31,
             }
@@ -1343,7 +1340,6 @@
             self.dracula_seq["timer"] = 0.0
             self.dracula_seq["x"] = float(nx)
             self.dracula_seq["y"] = float(ny)
-            self.dracula_seq["cooldown"] = DRACULA_REPEAT_PERIOD - DRACULA_DURATION
 
         def _draw_moon_bat(self, bx, by, t):
             """Articulated 19×7 Gothic bat, 4-frame flap."""
@@ -1590,16 +1586,12 @@
 
         def _render_dracula_metamorphosis(self, t, dt):
             if not self.dracula_seq["active"]:
-                self.dracula_seq["cooldown"] -= dt
-                if self.dracula_seq["cooldown"] <= 0:
-                    self._trigger_dracula()
                 return
 
             self.dracula_seq["timer"] += dt
             seq_t = self.dracula_seq["timer"]
             if seq_t > DRACULA_DURATION:
                 self.dracula_seq["active"] = False
-                self.dracula_seq["cooldown"] = DRACULA_REPEAT_PERIOD - DRACULA_DURATION
                 return
 
             tx = self.dracula_seq["x"]
