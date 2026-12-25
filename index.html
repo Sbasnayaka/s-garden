@@ -5,19 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Happy birthday Gorakee</title>
 
+  <!-- Custom Inline SVG Favicon: Blood-Red Spider Lily on Midnight Circle -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23070812' stroke='%23331018' stroke-width='1.5'/%3E%3Cpath d='M32 58 Q31 44 32 34' stroke='%2326593f' stroke-width='2.2' fill='none'/%3E%3Cg stroke='%23ff3347' stroke-linecap='round' fill='none'%3E%3Cpath d='M32 34 Q20 26 12 33' stroke-width='2.2'/%3E%3Cpath d='M32 34 Q44 26 52 33' stroke-width='2.2'/%3E%3Cpath d='M32 34 Q22 20 17 24' stroke-width='2'/%3E%3Cpath d='M32 34 Q42 20 47 24' stroke-width='2'/%3E%3Cpath d='M32 34 Q27 17 25 22' stroke-width='1.8'/%3E%3Cpath d='M32 34 Q37 17 39 22' stroke-width='1.8'/%3E%3C/g%3E%3Cg stroke='%23ff7b59' stroke-width='1.1' fill='none'%3E%3Cpath d='M32 33 Q18 16 13 10'/%3E%3Cpath d='M32 33 Q24 12 22 6'/%3E%3Cpath d='M32 33 Q32 10 32 5'/%3E%3Cpath d='M32 33 Q40 12 42 6'/%3E%3Cpath d='M32 33 Q46 16 51 10'/%3E%3C/g%3E%3Ccircle cx='32' cy='33' r='2.8' fill='%23c91022'/%3E%3C/svg%3E" />
+
   <!-- PyScript 2025.3.1 Core -->
   <link rel="stylesheet" href="https://pyscript.net/releases/2025.3.1/core.css" />
   <script type="module" src="https://pyscript.net/releases/2025.3.1/core.js"></script>
 
   <style>
     :root {
-      --bg-deep: #06070f;
-      --bg-sky: #0d1021;
-      --gold-pale: #fff4d2;
-      --amber-warm: #ffd15c;
-      --crimson-glow: #dc142c;
-      --scarlet-tip: #ff384c;
-      --parchment-bg: rgba(16, 12, 18, 0.88);
       --parchment-border: rgba(255, 209, 92, 0.28);
     }
 
@@ -38,7 +34,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Main ASCII Canvas */
+    /* Main High-Density Micro-ASCII Canvas */
     #garden-canvas {
       position: fixed;
       inset: 0;
@@ -56,9 +52,8 @@
       pointer-events: none;
       z-index: 3;
       background:
-        radial-gradient(ellipse at 50% 48%, rgba(18, 12, 16, 0) 45%, rgba(4, 3, 8, 0.68) 100%),
-        linear-gradient(180deg, rgba(255, 210, 150, 0.025) 0%, rgba(120, 20, 35, 0.035) 100%);
-      mix-blend-mode: normal;
+        radial-gradient(ellipse at 50% 48%, rgba(18, 12, 16, 0) 46%, rgba(4, 3, 8, 0.72) 100%),
+        linear-gradient(180deg, rgba(255, 210, 150, 0.02) 0%, rgba(120, 20, 35, 0.035) 100%);
     }
 
     #film-grain {
@@ -66,14 +61,14 @@
       inset: 0;
       pointer-events: none;
       z-index: 4;
-      opacity: 0.055;
+      opacity: 0.045;
       background-repeat: repeat;
     }
 
     /* Main Title Typography */
     #title-banner {
       position: fixed;
-      top: clamp(14px, 3.2vh, 30px);
+      top: clamp(14px, 3vh, 28px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 6;
@@ -87,23 +82,23 @@
       font-weight: 400;
       font-style: italic;
       letter-spacing: 0.06em;
-      font-size: clamp(1.35rem, 3.4vw, 2.55rem);
+      font-size: clamp(1.35rem, 3.3vw, 2.5rem);
       color: #fdf4dc;
       text-shadow:
         0 0 14px rgba(255, 209, 92, 0.42),
         0 0 28px rgba(220, 20, 44, 0.38),
         0 2px 6px rgba(0, 0, 0, 0.85);
-      opacity: 0.92;
+      opacity: 0.94;
       animation: titleBreathe 6s ease-in-out infinite;
     }
 
     #title-banner .subtitle {
       margin-top: 4px;
       font-family: 'Courier New', monospace;
-      font-size: clamp(0.62rem, 1.1vw, 0.78rem);
+      font-size: clamp(0.62rem, 1.05vw, 0.76rem);
       letter-spacing: 0.24em;
       text-transform: uppercase;
-      color: rgba(255, 224, 150, 0.52);
+      color: rgba(255, 224, 150, 0.54);
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
 
@@ -127,12 +122,12 @@
     .garden-btn {
       appearance: none;
       border: 1px solid rgba(255, 215, 140, 0.26);
-      background: rgba(10, 10, 20, 0.68);
+      background: rgba(10, 10, 20, 0.72);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       color: #f6e7c8;
       font-family: 'Courier New', monospace;
-      font-size: clamp(0.75rem, 1.3vw, 0.88rem);
+      font-size: clamp(0.75rem, 1.25vw, 0.86rem);
       letter-spacing: 0.05em;
       padding: 9px 15px;
       border-radius: 999px;
@@ -150,7 +145,7 @@
 
     .garden-btn.active {
       border-color: rgba(255, 140, 105, 0.65);
-      background: rgba(36, 12, 18, 0.78);
+      background: rgba(36, 12, 18, 0.8);
       color: #ffe3b3;
       box-shadow: 0 0 18px rgba(220, 20, 44, 0.35);
     }
@@ -163,8 +158,8 @@
       z-index: 8;
       pointer-events: none;
       font-family: 'Courier New', monospace;
-      font-size: clamp(0.66rem, 1.05vw, 0.76rem);
-      color: rgba(205, 217, 255, 0.45);
+      font-size: clamp(0.66rem, 1.0vw, 0.75rem);
+      color: rgba(205, 217, 255, 0.46);
       letter-spacing: 0.06em;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     }
@@ -174,7 +169,7 @@
       position: fixed;
       inset: 0;
       z-index: 20;
-      background: rgba(4, 4, 10, 0.62);
+      background: rgba(4, 4, 10, 0.64);
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
       display: flex;
@@ -336,8 +331,7 @@
   <!-- Loading Experience -->
   <div id="loading-screen">
     <div class="loading-lily">* ✦ *</div>
-    <div class="loading-text">Planting blood-red spider lilies for Gorakee...</div>
-    <div class="loading-sub">INITIALIZING MIDNIGHT GARDEN</div>
+    <div class="loading-text">Something magical for Gorakee...</div>
   </div>
 
   <!-- Title -->
@@ -388,7 +382,7 @@
     packages = ["numpy"]
   </py-config>
 
-  <!-- High-FPS Canvas Bridge, Procedural Film Grain, UI & Web Audio Synth -->
+  <!-- High-Density Micro-ASCII Canvas Bridge, Film Grain, UI & Web Audio Synth -->
   <script>
     (() => {
       const canvas = document.getElementById('garden-canvas');
@@ -403,7 +397,7 @@
       const soundToggleBtn = document.getElementById('sound-toggle-btn');
       const filmGrainEl = document.getElementById('film-grain');
 
-      // Generate procedural 128x128 organic film grain texture (zero external files)
+      // Procedural 128x128 organic film grain texture
       (function initFilmGrain() {
         const gCanvas = document.createElement('canvas');
         gCanvas.width = 128;
@@ -422,16 +416,15 @@
         filmGrainEl.style.backgroundImage = `url(${gCanvas.toDataURL()})`;
       })();
 
-      // Grid & Typography state
       const state = {
         width: window.innerWidth,
         height: window.innerHeight,
         dpr: Math.min(window.devicePixelRatio || 1, 2),
-        fontSize: 13,
-        cellW: 8,
-        cellH: 14,
-        cols: 120,
-        rows: 50,
+        fontSize: 6.5,
+        cellW: 3.9,
+        cellH: 6.2,
+        cols: 280,
+        rows: 135,
         firstFrameRendered: false,
         pendingClicks: []
       };
@@ -443,30 +436,31 @@
         state.height = h;
         state.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // Responsive font size so both 16:9 desktop & 9:16 mobile frame the full composition
+        // Micro-typography: 6.0px - 7.5px on desktop for 240-320 cols x 120-160 rows
         let fs;
-        if (w < 480) {
-          fs = Math.max(8.5, Math.min(10.5, w / 42));
-        } else if (w < 900) {
-          fs = Math.max(10, Math.min(12.5, w / 68));
+        if (w < 640) {
+          fs = Math.max(5.0, Math.min(6.2, w / 92));
         } else {
-          fs = Math.max(12, Math.min(15, Math.min(w / 108, h / 50)));
+          // Target ~270-310 cols on desktop (Courier New char width ~ 0.6 * fs)
+          const targetByCols = w / (285 * 0.60);
+          const targetByRows = h / (140 * 0.95);
+          fs = Math.max(6.0, Math.min(7.5, Math.max(targetByCols, targetByRows)));
         }
         state.fontSize = fs;
 
         ctx.font = `${fs}px 'Courier New', 'Fira Code', monospace`;
         const metrics = ctx.measureText('M');
-        state.cellW = Math.max(5.2, metrics.width);
-        state.cellH = Math.max(9.5, fs * 1.18);
+        state.cellW = Math.max(3.0, metrics.width);
+        state.cellH = Math.max(4.7, fs * 0.95);
 
-        state.cols = Math.max(48, Math.floor(w / state.cellW));
-        state.rows = Math.max(32, Math.floor(h / state.cellH));
+        state.cols = Math.min(340, Math.max(115, Math.floor(w / state.cellW)));
+        state.rows = Math.min(180, Math.max(95, Math.floor(h / state.cellH)));
 
         canvas.width = Math.floor(w * state.dpr);
         canvas.height = Math.floor(h * state.dpr);
         ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
-        // Half-res offscreen glow buffer for fast GPU bloom
+        // Half-res offscreen glow buffer for photographic halation
         glowCanvas.width = Math.max(1, Math.floor(w * 0.5));
         glowCanvas.height = Math.max(1, Math.floor(h * 0.5));
         glowCtx.setTransform(0.5, 0, 0, 0.5, 0, 0);
@@ -480,7 +474,6 @@
         }
       });
 
-      // Expose layout & click queue to PyScript
       window.getGardenDimensions = () => [state.rows, state.cols];
       window.popGardenClicks = () => {
         if (state.pendingClicks.length === 0) return [];
@@ -496,7 +489,7 @@
         state.pendingClicks.push([xNorm, yNorm]);
       });
 
-      // High-FPS Render Bridge: receives flat typed arrays from NumPy
+      // High-FPS Micro-ASCII Render Bridge
       window.renderAsciiFrame = (
         rows, cols,
         charCodes, rArr, gArr, bArr, aArr, glowArr,
@@ -508,7 +501,7 @@
         const ch = state.cellH;
         const fs = state.fontSize;
 
-        // 1. Deep midnight sky gradient (#06070f -> #0d1021) + pond base
+        // 1. Deep midnight sky gradient (#06070f -> #0d1021)
         const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
         skyGrad.addColorStop(0.0, '#06070f');
         skyGrad.addColorStop(0.58, '#0d1021');
@@ -518,29 +511,28 @@
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, w, h);
 
-        // Soft moon outer halo
+        // Soft moon atmospheric halo
         const mx = moonXNorm * w;
         const my = moonYNorm * h;
-        const moonHaloR = Math.min(w, h) * 0.24;
+        const moonHaloR = Math.min(w, h) * 0.25;
         const moonHalo = ctx.createRadialGradient(mx, my, moonHaloR * 0.08, mx, my, moonHaloR);
-        moonHalo.addColorStop(0, 'rgba(252, 234, 187, 0.22)');
-        moonHalo.addColorStop(0.45, 'rgba(252, 234, 187, 0.07)');
+        moonHalo.addColorStop(0, 'rgba(252, 234, 187, 0.20)');
+        moonHalo.addColorStop(0.45, 'rgba(252, 234, 187, 0.06)');
         moonHalo.addColorStop(1, 'rgba(252, 234, 187, 0)');
         ctx.fillStyle = moonHalo;
         ctx.fillRect(mx - moonHaloR, my - moonHaloR, moonHaloR * 2, moonHaloR * 2);
 
-        // Soft warm farmhouse window halo onto porch and ground
+        // Soft warm farmhouse window halo onto porch & grass
         const wx = winXNorm * w;
         const wy = winYNorm * h;
         const winHaloR = Math.min(w, h) * 0.14;
         const winHalo = ctx.createRadialGradient(wx, wy, 2, wx, wy, winHaloR);
-        winHalo.addColorStop(0, 'rgba(255, 209, 92, 0.28)');
-        winHalo.addColorStop(0.5, 'rgba(255, 190, 70, 0.10)');
+        winHalo.addColorStop(0, 'rgba(255, 207, 84, 0.26)');
+        winHalo.addColorStop(0.5, 'rgba(255, 190, 70, 0.09)');
         winHalo.addColorStop(1, 'rgba(255, 190, 70, 0)');
         ctx.fillStyle = winHalo;
         ctx.fillRect(wx - winHaloR, wy - winHaloR, winHaloR * 2, winHaloR * 2);
 
-        // Setup text rendering
         const fontStr = `${fs}px 'Courier New', 'Fira Code', monospace`;
         ctx.font = fontStr;
         ctx.textBaseline = 'top';
@@ -555,7 +547,6 @@
         let lastGlowColor = '';
         let hasGlow = false;
 
-        // Center grid slightly if there is remainder pixels
         const offsetX = Math.max(0, (w - cols * cw) * 0.5);
         const offsetY = Math.max(0, (h - rows * ch) * 0.5);
 
@@ -568,11 +559,13 @@
             if (code === 32 || code === 0) continue;
 
             const alpha = aArr[idx];
-            if (alpha <= 2) continue;
+            if (alpha <= 4) continue;
 
             const chStr = String.fromCharCode(code);
             const xPos = offsetX + c * cw;
-            const colorStr = `rgba(${rArr[idx]},${gArr[idx]},${bArr[idx]},${(alpha / 255).toFixed(2)})`;
+            // Quantize alpha slightly to minimize fillStyle state switches
+            const aQ = ((alpha >> 4) / 15).toFixed(2);
+            const colorStr = `rgba(${rArr[idx]},${gArr[idx]},${bArr[idx]},${aQ})`;
 
             if (colorStr !== lastColor) {
               ctx.fillStyle = colorStr;
@@ -589,7 +582,7 @@
               } else if (gl === 2) {
                 gCol = 'rgba(220,20,44,0.92)'; // Blood-red spider lily glow
               } else {
-                gCol = 'rgba(255,209,92,0.90)'; // Warm window / firefly / star glow
+                gCol = 'rgba(255,207,84,0.92)'; // Warm window / firefly / star glow
               }
               if (gCol !== lastGlowColor) {
                 glowCtx.fillStyle = gCol;
@@ -600,21 +593,15 @@
           }
         }
 
-        // Composite bloom pass
+        // Subtle photographic halation bloom pass (blur 4px, lighter, 35% opacity)
         if (hasGlow) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           if ('filter' in ctx) {
-            ctx.filter = 'blur(5px)';
-            ctx.globalAlpha = 0.72;
-            ctx.drawImage(glowCanvas, 0, 0, w, h);
-            ctx.filter = 'blur(12px)';
-            ctx.globalAlpha = 0.42;
-            ctx.drawImage(glowCanvas, 0, 0, w, h);
-          } else {
-            ctx.globalAlpha = 0.35;
-            ctx.drawImage(glowCanvas, 0, 0, w, h);
+            ctx.filter = 'blur(4px)';
           }
+          ctx.globalAlpha = 0.35;
+          ctx.drawImage(glowCanvas, 0, 0, w, h);
           ctx.restore();
         }
 
@@ -625,12 +612,8 @@
       };
 
       // Birthday Wish Note Modal
-      function openNote() {
-        noteBackdrop.classList.add('visible');
-      }
-      function closeNote() {
-        noteBackdrop.classList.remove('visible');
-      }
+      function openNote() { noteBackdrop.classList.add('visible'); }
+      function closeNote() { noteBackdrop.classList.remove('visible'); }
       noteToggleBtn.addEventListener('click', openNote);
       closeNoteBtn.addEventListener('click', closeNote);
       noteBackdrop.addEventListener('click', (e) => {
@@ -654,7 +637,6 @@
           masterGain.gain.value = 0.0;
           masterGain.connect(audioCtx.destination);
 
-          // Pink noise buffer (3 seconds looping)
           const bufferSize = audioCtx.sampleRate * 3;
           const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
           const output = noiseBuffer.getChannelData(0);
@@ -712,7 +694,6 @@
         }
       }
 
-      // Soft pentatonic music-box notes (D minor / F major nocturnal scale)
       const chimeFreqs = [587.33, 659.25, 698.46, 880.00, 1046.50, 1174.66];
       function playChimeNote() {
         if (!soundOn || !audioCtx || !masterGain) return;
@@ -759,7 +740,7 @@
     })();
   </script>
 
-  <!-- Python + NumPy Procedural Midnight Garden Engine -->
+  <!-- Python + NumPy High-Density Micro-ASCII Procedural Engine -->
   <script type="py">
     import math
     import time
@@ -767,26 +748,22 @@
     from js import window, requestAnimationFrame
     from pyodide.ffi import create_proxy, to_js
 
-    SECRET_TEXT = "gorakee * lily * bloom * "
+    RAMP_STR = " .,:;-~=+*!#%$&@"
+    RAMP_CODES = np.array([ord(c) for c in RAMP_STR], dtype=np.uint16)
+    SECRET_TEXT = "gorakee*lily*bloom*"
     SECRET_CODES = np.array([ord(c) for c in SECRET_TEXT], dtype=np.uint16)
     SECRET_LEN = len(SECRET_CODES)
 
-    # Precomputed char codes
     C_SPACE = 32
     C_STAR_CHARS = np.array([ord('.'), ord('+'), ord('*'), ord('✦')], dtype=np.uint16)
-    C_CLOUD_CHARS = np.array([ord('~'), ord('='), ord('-'), ord(':')], dtype=np.uint16)
-    C_HOUSE_CHARS = np.array([ord('#'), ord('%'), ord('+')], dtype=np.uint16)
-    C_WIN_CHARS = np.array([ord('█'), ord('@'), ord('#')], dtype=np.uint16)
-    C_RIPPLE_CHARS = np.array([ord('('), ord(')'), ord('~'), ord('.')], dtype=np.uint16)
 
     class MidnightGarden:
         def __init__(self, rows, cols):
             self.rng = np.random.default_rng(20261225)
             self.t0 = time.perf_counter()
             self.last_t = self.t0
-            self.next_star_spawn = 3.5
+            self.next_star_spawn = 3.2
 
-            # Dynamic entities
             self.shooting_stars = []
             self.ripples = []
             self.raindrops = []
@@ -799,14 +776,13 @@
             self.rows = int(rows)
             self.cols = int(cols)
 
-            # Coordinate grids
             y_idx, x_idx = np.mgrid[0:self.rows, 0:self.cols]
             self.xg = x_idx.astype(np.float32)
             self.yg = y_idx.astype(np.float32)
             self.xn = self.xg / max(1, self.cols - 1)
             self.yn = self.yg / max(1, self.rows - 1)
 
-            # Output buffers
+            # Output grids
             self.char_codes = np.full((self.rows, self.cols), C_SPACE, dtype=np.uint16)
             self.r_arr = np.zeros((self.rows, self.cols), dtype=np.uint8)
             self.g_arr = np.zeros((self.rows, self.cols), dtype=np.uint8)
@@ -814,151 +790,219 @@
             self.a_arr = np.zeros((self.rows, self.cols), dtype=np.uint8)
             self.glow_arr = np.zeros((self.rows, self.cols), dtype=np.uint8)
 
-            # Scene anchor coordinates (normalized)
+            # Scene anchors (cleanly separated composition: farmhouse left, moon upper-right, pond center-right, lilies framing)
             self.moon_xn = 0.77
-            self.moon_yn = 0.21
-            self.house_xn = 0.23
-            self.horizon_yn = 0.65
-            self.pond_top_yn = 0.68
-            self.pond_bot_yn = 0.85
+            self.moon_yn = 0.20
+            self.house_xn = 0.21
+            self.horizon_yn = 0.63
+            self.pond_top_yn = 0.63
+            self.pond_bot_yn = 0.81
 
-            # Aspect-corrected distance helper for circles
-            self.aspect = (self.cols / max(1.0, self.rows)) * 0.56
+            # Aspect ratio for circular geometry
+            self.aspect = (self.cols / max(1.0, self.rows)) * 0.61
 
-            # Seed static stars in upper 60%
-            sky_rows = int(self.rows * 0.60)
-            num_stars = max(45, int(self.rows * self.cols * 0.022))
+            # Pinpoint stars across upper 58%
+            sky_rows = int(self.rows * 0.58)
+            num_stars = max(110, int(self.rows * self.cols * 0.0055))
             self.star_r = self.rng.integers(0, max(1, sky_rows), size=num_stars)
             self.star_c = self.rng.integers(0, self.cols, size=num_stars)
-            self.star_char = self.rng.choice(C_STAR_CHARS, size=num_stars, p=[0.48, 0.25, 0.20, 0.07])
+            self.star_char = self.rng.choice(C_STAR_CHARS, size=num_stars, p=[0.56, 0.22, 0.16, 0.06])
             self.star_phase = self.rng.uniform(0, 2 * math.pi, size=num_stars)
-            self.star_speed = self.rng.uniform(1.1, 3.2, size=num_stars)
-            self.star_is_gold = self.rng.random(size=num_stars) < 0.58
+            self.star_speed = self.rng.uniform(1.0, 3.0, size=num_stars)
+            self.star_is_gold = self.rng.random(size=num_stars) < 0.55
 
-            # Precompute farmhouse SDF mask
-            self._build_farmhouse_mask()
+            # Precompute high-res moon luminance + crater texture
+            self._build_moon()
 
-            # Precompute pond mask
-            dx_p = (self.xn - 0.52) / 0.42
-            dy_p = (self.yn - 0.765) / 0.088
-            shore_wave = 0.06 * np.sin(self.xn * 18.0) + 0.04 * np.cos(self.xn * 31.0)
-            self.pond_mask = (dx_p * dx_p + dy_p * dy_p + shore_wave) <= 1.0
-            self.pond_edge = self.pond_mask & ((dx_p * dx_p + dy_p * dy_p + shore_wave) > 0.86)
+            # Precompute high-res farmhouse architecture
+            self._build_farmhouse()
 
-            # Build spider lily clusters along bottom & pond banks
+            # Precompute pond shoreline & mask (open center-right midground)
+            dx_p = (self.xn - 0.62) / 0.33
+            dy_p = (self.yn - 0.72) / 0.082
+            shore_wave = 0.05 * np.sin(self.xn * 17.0) + 0.03 * np.cos(self.xn * 31.0)
+            dist_p = dx_p * dx_p + dy_p * dy_p + shore_wave
+            self.pond_mask = dist_p <= 1.0
+            self.pond_bank = (dist_p > 0.92) & (dist_p <= 1.10)
+
+            # Precompute 14 well-spaced spider lilies framing the pond & foreground
             self._init_lilies()
 
-        def _build_farmhouse_mask(self):
-            # Farmhouse in normalized coordinates around (house_xn, horizon_yn)
+        def _build_moon(self):
+            moon_rad = 0.092
+            mdx = (self.xn - self.moon_xn) * self.aspect
+            mdy = (self.yn - self.moon_yn)
+            mdist = np.sqrt(mdx * mdx + mdy * mdy)
+            self.moon_mask = mdist <= moon_rad
+            norm_d = np.clip(mdist / moon_rad, 0.0, 1.0)
+            # Multi-octave lunar maria & limb darkening
+            maria = (
+                0.20 * np.sin(mdx * 44.0 + 0.4) * np.cos(mdy * 38.0 - 0.2)
+                + 0.12 * np.cos(mdx * 75.0 - mdy * 62.0)
+                + 0.08 * np.sin(mdx * 110.0 + mdy * 95.0)
+            )
+            limb = np.sqrt(np.clip(1.0 - norm_d * norm_d, 0.0, 1.0))
+            lum = np.clip(0.32 + 0.68 * limb + maria * 0.45, 0.12, 1.0)
+            self.moon_lum = lum
+
+            # Map luminance to ramp + secret text in bright core
+            ramp_idx = np.clip((lum * 15).astype(np.int32), 2, 15)
+            m_ch = RAMP_CODES[ramp_idx]
+            core = (lum > 0.82) & (((self.xg.astype(np.int32) + self.yg.astype(np.int32)) % 3) == 0)
+            sec_i = (self.xg.astype(np.int32) + self.yg.astype(np.int32) * 3) % SECRET_LEN
+            m_ch = np.where(core, SECRET_CODES[sec_i], m_ch)
+            self.moon_chars = m_ch
+
+            # Shading between #d8cfb8 (216, 207, 184) and #fdf6e3 (253, 246, 227)
+            self.moon_r = np.clip(216 + lum * 37, 0, 255).astype(np.uint8)
+            self.moon_g = np.clip(207 + lum * 39, 0, 255).astype(np.uint8)
+            self.moon_b = np.clip(184 + lum * 43, 0, 255).astype(np.uint8)
+            self.moon_a = np.clip(limb * 255 + 45, 140, 255).astype(np.uint8)
+
+        def _build_farmhouse(self):
+            # Farmhouse in midground left: x = 15%-30%, y = 51%-63%
             hx = self.house_xn
             hy = self.horizon_yn
-            scale_x = 0.14 if self.cols >= 80 else 0.22
-            scale_y = 0.13
+            sx = 0.095 if self.cols >= 200 else 0.13
+            sy = 0.115
 
-            lx = (self.xn - hx) / scale_x  # -1..1 across cottage
-            ly = (self.yn - hy) / scale_y  # 0 at ground, negative going up
+            lx = (self.xn - hx) / sx  # -1..1 across main cottage
+            ly = (self.yn - hy) / sy  # 0 at ground, -1 at peak
 
-            # Cottage body: lx in [-0.55, 0.55], ly in [-0.62, 0.0]
-            body = (lx >= -0.55) & (lx <= 0.55) & (ly >= -0.62) & (ly <= 0.0)
-            # Pitched roof: ly in [-1.08, -0.58], |lx| <= 0.70 * (ly + 1.12)/0.54
-            roof_half = 0.72 * np.clip((ly + 1.12) / 0.54, 0.0, 1.0)
-            roof = (ly >= -1.08) & (ly <= -0.58) & (np.abs(lx) <= roof_half)
-            # Small chimney on right slope
-            chimney = (lx >= 0.24) & (lx <= 0.36) & (ly >= -1.16) & (ly <= -0.75)
-            # Porch overhang & posts on right side
-            porch_roof = (lx >= 0.52) & (lx <= 0.86) & (ly >= -0.44) & (ly <= -0.36)
-            porch_post = (lx >= 0.78) & (lx <= 0.83) & (ly >= -0.36) & (ly <= 0.0)
+            # Main cottage walls: lx in [-0.62, 0.50], ly in [-0.55, 0.0]
+            walls = (lx >= -0.62) & (lx <= 0.50) & (ly >= -0.55) & (ly <= 0.0)
 
-            self.house_mask = body | roof | chimney | porch_roof | porch_post
+            # Steeply pitched triangular gable roof with eaves overhang
+            roof_half = 0.78 * np.clip((ly + 1.08) / 0.56, 0.0, 1.0)
+            roof = (ly >= -1.08) & (ly <= -0.52) & (np.abs(lx + 0.06) <= roof_half)
+            # Moonlight rim-lighting along top roof ridge
+            roof_rim = roof & (np.abs(np.abs(lx + 0.06) - roof_half) < 0.09)
 
-            # Single prominent warm yellowish window
-            self.window_mask = (lx >= -0.14) & (lx <= 0.14) & (ly >= -0.40) & (ly <= -0.16)
-            self.window_xn = hx
-            self.window_yn = hy - 0.28 * scale_y
+            # Brick chimney on left slope
+            chimney = (lx >= -0.42) & (lx <= -0.26) & (ly >= -1.16) & (ly <= -0.72)
+            self.chimney_top_xn = hx - 0.34 * sx
+            self.chimney_top_yn = hy - 1.18 * sy
 
-            # Deterministic house char pattern
-            h_idx = ((self.xg.astype(np.int32) * 7 + self.yg.astype(np.int32) * 13) % 3)
-            self.house_chars = C_HOUSE_CHARS[h_idx]
-            self.house_dark = ((self.xg.astype(np.int32) + self.yg.astype(np.int32)) % 2) == 0
+            # Front porch on right side: pitched porch roof + vertical posts + deck
+            porch_roof = (lx >= 0.48) & (lx <= 0.96) & (ly >= -0.44) & (ly <= -0.34 + 0.12 * (lx - 0.48))
+            porch_post1 = (lx >= 0.87) & (lx <= 0.92) & (ly >= -0.34) & (ly <= 0.0)
+            porch_post2 = (lx >= 0.52) & (lx <= 0.57) & (ly >= -0.38) & (ly <= 0.0)
+            porch_deck = (lx >= 0.48) & (lx <= 0.98) & (ly >= -0.05) & (ly <= 0.03)
+            porch = porch_roof | porch_post1 | porch_post2 | porch_deck
 
-            w_idx = ((self.xg.astype(np.int32) + self.yg.astype(np.int32)) % 3)
-            self.win_chars = C_WIN_CHARS[w_idx]
+            # Prominent glowing window (#ffcf54) with dark '+' pane crossbars
+            win_outer = (lx >= -0.22) & (lx <= 0.14) & (ly >= -0.40) & (ly <= -0.14)
+            win_cross_v = (np.abs(lx - (-0.04)) < 0.025) & win_outer
+            win_cross_h = (np.abs(ly - (-0.27)) < 0.025) & win_outer
+            self.win_glow_mask = win_outer & (~win_cross_v) & (~win_cross_h)
+            self.win_frame_mask = win_outer & (win_cross_v | win_cross_h)
+
+            self.window_xn = hx - 0.04 * sx
+            self.window_yn = hy - 0.27 * sy
+
+            # Warm golden light pool on porch planks and grass below window
+            w_dx = (self.xn - (hx + 0.25 * sx)) / (sx * 1.4)
+            w_dy = (self.yn - (hy + 0.01)) / 0.038
+            self.porch_light_pool = (w_dx * w_dx + w_dy * w_dy) <= 1.0
+
+            self.house_mask = walls | roof | chimney | porch | self.win_frame_mask
+            self.house_roof = roof
+            self.house_rim = roof_rim
+            self.house_walls = walls
+            self.house_chimney = chimney
+            self.house_porch = porch
+
+            # Roof slope chars (/ vs \ vs shingle -)
+            xg_i = self.xg.astype(np.int32)
+            yg_i = self.yg.astype(np.int32)
+            shingle = np.where((lx + 0.06) < -0.05, ord('/'),
+                      np.where((lx + 0.06) > 0.05, ord('\\'), ord('^')))
+            self.roof_chars = np.where((yg_i % 2) == 0, shingle, ord('='))
+            # Wooden plank wall chars
+            self.wall_chars = np.where((xg_i % 3) == 0, ord('|'),
+                              np.where((yg_i % 2) == 0, ord('#'), ord(':')))
 
         def _init_lilies(self):
-            # 9-11 spider lilies clustered along left/right banks & foreground
-            specs = [
-                (0.08, 0.99, 0.21, 0.0),
-                (0.16, 0.98, 0.26, 0.9),
-                (0.25, 1.00, 0.19, 1.7),
-                (0.36, 0.99, 0.23, 2.5),
-                (0.49, 1.00, 0.18, 3.1),
-                (0.61, 0.99, 0.24, 4.0),
-                (0.73, 0.98, 0.27, 4.8),
-                (0.83, 1.00, 0.22, 5.5),
-                (0.92, 0.99, 0.20, 6.1),
-                (0.11, 0.88, 0.15, 1.3),
-                (0.87, 0.89, 0.16, 3.7),
+            # 14 distinct spider lilies framing the left/right banks & bottom foreground (leaving pond & farmhouse clear)
+            self.lilies = [
+                # Left bank framing
+                (0.05, 0.99, 0.21, 0.92, 0.2),
+                (0.12, 1.00, 0.16, 0.85, 0.9),
+                (0.20, 1.00, 0.13, 0.78, 1.7),
+                # Foreground bottom row (blooms at y=0.82..0.90, below pond)
+                (0.29, 1.00, 0.15, 0.88, 2.4),
+                (0.38, 1.00, 0.12, 0.76, 3.1),
+                (0.48, 1.00, 0.14, 0.84, 3.8),
+                (0.58, 1.00, 0.11, 0.74, 4.5),
+                (0.68, 1.00, 0.15, 0.86, 5.2),
+                (0.77, 1.00, 0.13, 0.80, 5.9),
+                # Right bank framing
+                (0.86, 1.00, 0.19, 0.90, 0.6),
+                (0.94, 0.99, 0.23, 0.95, 1.3),
+                # Midground bank accents (left & far right)
+                (0.07, 0.82, 0.14, 0.66, 2.8),
+                (0.92, 0.82, 0.13, 0.65, 4.1),
+                (0.33, 0.88, 0.10, 0.62, 5.4),
             ]
-            self.lilies = specs
+
+            self.n_petals = 6
+            self.n_petal_steps = 20
+            self.n_stamens = 17
+            self.n_stamen_steps = 20
 
         def _init_particles(self):
-            # Super-slow raindrops (28-36 drops)
-            n_rain = 32
+            # Super-slow raindrops (~20 px/sec)
             self.raindrops = []
-            for _ in range(n_rain):
+            for _ in range(55):
                 self.raindrops.append([
-                    float(self.rng.uniform(0.0, 1.0)),   # xn
-                    float(self.rng.uniform(0.0, 0.95)),  # yn
-                    float(self.rng.uniform(0.022, 0.036)), # super-slow dy/sec (~18-28 px/sec)
-                    float(self.rng.uniform(-0.008, -0.004)), # gentle diagonal drift
-                    int(self.rng.integers(0, 3))         # char variant
+                    float(self.rng.uniform(0.0, 1.0)),
+                    float(self.rng.uniform(0.0, 0.98)),
+                    float(self.rng.uniform(0.018, 0.030)),
+                    float(self.rng.uniform(-0.007, -0.003)),
+                    int(self.rng.integers(0, 2))
                 ])
 
-            # 20 warm gold fireflies around lilies & farmhouse
-            n_flies = 20
+            # Warm golden fireflies
             self.fireflies = []
-            for _ in range(n_flies):
+            for _ in range(26):
                 self.fireflies.append([
                     float(self.rng.uniform(0.05, 0.95)),
-                    float(self.rng.uniform(0.58, 0.96)),
-                    float(self.rng.uniform(0.010, 0.022)),  # upward drift
-                    float(self.rng.uniform(0.0, 6.28)),     # phase
-                    float(self.rng.uniform(0.8, 1.8))       # pulse speed
+                    float(self.rng.uniform(0.56, 0.96)),
+                    float(self.rng.uniform(0.008, 0.018)),
+                    float(self.rng.uniform(0.0, 6.28)),
+                    float(self.rng.uniform(0.9, 1.9))
                 ])
 
         def spawn_shooting_star(self, target_xn=None, target_yn=None):
             if target_xn is None:
-                sx = float(self.rng.uniform(0.12, 0.65))
-                sy = float(self.rng.uniform(0.05, 0.22))
+                sx = float(self.rng.uniform(0.10, 0.62))
+                sy = float(self.rng.uniform(0.06, 0.24))
                 vx = float(self.rng.uniform(0.28, 0.42))
-                vy = float(self.rng.uniform(0.14, 0.24))
+                vy = float(self.rng.uniform(0.12, 0.22))
             else:
-                # Aim across the moon from clicked sky point
                 sx = float(target_xn)
                 sy = float(target_yn)
                 dx = self.moon_xn - sx
                 dy = self.moon_yn - sy
                 dist = max(0.08, math.hypot(dx, dy))
-                speed = 0.42
-                vx = (dx / dist) * speed
-                vy = (dy / dist) * speed
+                vx = (dx / dist) * 0.44
+                vy = (dy / dist) * 0.44
                 if abs(vx) < 0.12:
                     vx = 0.28 if sx < self.moon_xn else -0.28
-            self.shooting_stars.append([sx, sy, vx, vy, 0.0, 1.65])
+            self.shooting_stars.append([sx, sy, vx, vy, 0.0, 1.55])
 
         def spawn_ripple(self, xn, yn, golden=False):
-            self.ripples.append([float(xn), float(yn), 0.0, 1.0, golden])
+            self.ripples.append([float(xn), float(yn), 0.0, 1.15, golden])
 
         def _process_clicks(self):
             clicks = window.popGardenClicks()
             if not clicks:
                 return
             for pt in clicks:
-                cx = float(pt[0])
-                cy = float(pt[1])
-                if cy < 0.62:
+                cx, cy = float(pt[0]), float(pt[1])
+                if cy < 0.60:
                     self.spawn_shooting_star(cx, cy)
-                elif 0.66 <= cy <= 0.87:
+                elif 0.65 <= cy <= 0.86:
                     self.spawn_ripple(cx, cy, golden=True)
 
         def step_and_render(self):
@@ -969,78 +1013,60 @@
 
             self._process_clicks()
 
-            # Periodic shooting star every 5-9 seconds
             if t >= self.next_star_spawn:
                 self.spawn_shooting_star()
-                self.next_star_spawn = t + float(self.rng.uniform(5.0, 9.0))
+                self.next_star_spawn = t + float(self.rng.uniform(5.0, 8.5))
 
-            # Clear grid
             self.char_codes.fill(C_SPACE)
             self.a_arr.fill(0)
             self.glow_arr.fill(0)
 
             # ------------------------------------------------------------
-            # LAYER 1: Twinkling Stars & Falling Shooting Stars
+            # 1. PINPOINT TWINKLING STARS & SHOOTING STARS
             # ------------------------------------------------------------
-            twinkle = 0.45 + 0.55 * np.sin(t * self.star_speed + self.star_phase)
-            alpha_s = np.clip(twinkle * 235, 35, 245).astype(np.uint8)
+            twinkle = 0.4 + 0.6 * np.sin(t * self.star_speed + self.star_phase)
             sr, sc = self.star_r, self.star_c
             self.char_codes[sr, sc] = self.star_char
             self.r_arr[sr, sc] = np.where(self.star_is_gold, 255, 205)
             self.g_arr[sr, sc] = np.where(self.star_is_gold, 244, 217)
             self.b_arr[sr, sc] = np.where(self.star_is_gold, 210, 255)
-            self.a_arr[sr, sc] = alpha_s
+            self.a_arr[sr, sc] = np.clip(twinkle * 240, 35, 245).astype(np.uint8)
 
             # ------------------------------------------------------------
-            # LAYER 2: Luminous Moon & Drifting Night Clouds
+            # 2. HIGH-RES LUMINOUS MOON & WISPY NIGHT CLOUDS
             # ------------------------------------------------------------
-            moon_rad = 0.085
-            mdx = (self.xn - self.moon_xn) * self.aspect
-            mdy = (self.yn - self.moon_yn)
-            mdist = np.sqrt(mdx * mdx + mdy * mdy)
-            moon_mask = mdist <= moon_rad
-            if np.any(moon_mask):
-                # Smoothstep density + subtle lunar mare texture
-                norm_d = np.clip(mdist / moon_rad, 0.0, 1.0)
-                mare = 0.14 * np.sin(mdx * 55.0 + 0.5) * np.cos(mdy * 48.0)
-                density = np.clip(1.0 - norm_d * 0.72 + mare, 0.0, 1.0)
-                m_chars = np.where(density > 0.76, ord('@'),
-                          np.where(density > 0.52, ord('#'),
-                          np.where(density > 0.30, ord('*'), ord(':'))))
-                self.char_codes[moon_mask] = m_chars[moon_mask]
-                self.r_arr[moon_mask] = 253
-                self.g_arr[moon_mask] = 246
-                self.b_arr[moon_mask] = 227
-                self.a_arr[moon_mask] = np.clip((1.0 - norm_d[moon_mask] * 0.3) * 255, 160, 255).astype(np.uint8)
-                self.glow_arr[moon_mask] = 1
+            mm = self.moon_mask
+            self.char_codes[mm] = self.moon_chars[mm]
+            self.r_arr[mm] = self.moon_r[mm]
+            self.g_arr[mm] = self.moon_g[mm]
+            self.b_arr[mm] = self.moon_b[mm]
+            self.a_arr[mm] = self.moon_a[mm]
+            self.glow_arr[mm] = 1
 
-            # Drifting Night Clouds (upper 52%, ultra-slow horizontal drift)
-            cloud_zone = self.yn <= 0.52
-            cx = self.xn - t * 0.0045
-            n1 = np.sin(cx * 11.0 + self.yn * 16.0)
-            n2 = np.cos(cx * 21.0 - self.yn * 28.0 + 1.3)
-            n3 = np.sin(cx * 37.0 + self.yn * 9.0 + 0.7)
-            cloud_val = (n1 * 0.5 + n2 * 0.32 + n3 * 0.18)
-            # Soft band envelope peaking around y=0.18..0.38
-            band_env = np.exp(-((self.yn - 0.25) / 0.16) ** 2)
-            cloud_density = cloud_val * band_env
-            cloud_mask = cloud_zone & (cloud_density > 0.26)
-            if np.any(cloud_mask):
-                cd = cloud_density[cloud_mask]
-                c_ch = np.where(cd > 0.55, ord('='),
-                       np.where(cd > 0.42, ord('~'),
-                       np.where(cd > 0.33, ord('-'), ord(':'))))
-                # Translucent over moon so moon shines through thin cloud edges
-                over_moon = cloud_mask & moon_mask
-                self.char_codes[cloud_mask] = c_ch
-                self.r_arr[cloud_mask] = np.where(cd > 0.45, 74, 46)
-                self.g_arr[cloud_mask] = np.where(cd > 0.45, 80, 50)
-                self.b_arr[cloud_mask] = np.where(cd > 0.45, 120, 82)
-                self.a_arr[cloud_mask] = np.clip((cd - 0.24) * 320, 55, 185).astype(np.uint8)
+            # Wispy clouds drifting across bottom third of moon & upper sky
+            cloud_zone = self.yn <= 0.50
+            cx = self.xn - t * 0.0042
+            n1 = np.sin(cx * 12.0 + self.yn * 18.0)
+            n2 = np.cos(cx * 23.0 - self.yn * 32.0 + 1.1)
+            n3 = np.sin(cx * 41.0 + self.yn * 11.0 + 0.7)
+            c_turb = n1 * 0.50 + n2 * 0.32 + n3 * 0.18
+            # Peak around y = 0.27 (bottom third of moon)
+            band_env = np.exp(-((self.yn - 0.27) / 0.12) ** 2)
+            c_dens = c_turb * band_env
+            cm = cloud_zone & (c_dens > 0.24)
+            if np.any(cm):
+                cd = c_dens[cm]
+                c_idx = np.clip(((cd - 0.24) * 14.0).astype(np.int32), 2, 7)
+                self.char_codes[cm] = RAMP_CODES[c_idx]
+                self.r_arr[cm] = np.where(cd > 0.44, 61, 29)
+                self.g_arr[cm] = np.where(cd > 0.44, 69, 34)
+                self.b_arr[cm] = np.where(cd > 0.44, 110, 59)
+                self.a_arr[cm] = np.clip((cd - 0.22) * 340, 55, 190).astype(np.uint8)
+                over_moon = cm & mm
                 if np.any(over_moon):
-                    self.a_arr[over_moon] = (self.a_arr[over_moon] * 0.55).astype(np.uint8)
+                    self.a_arr[over_moon] = (self.a_arr[over_moon] * 0.58).astype(np.uint8)
 
-            # Shooting stars rendered above sky/clouds
+            # Shooting stars
             alive_stars = []
             for st in self.shooting_stars:
                 sx, sy, vx, vy, age, life = st
@@ -1050,94 +1076,160 @@
                     sy += vy * dt
                     st[0], st[1], st[4] = sx, sy, age
                     fade = max(0.0, 1.0 - (age / life) ** 1.6)
-                    # Draw head and fading trail
-                    trail_chars = [ord('★'), ord('*'), ord('~'), ord('-'), ord('-'), ord('.'), ord('.')]
-                    for k, ch_code in enumerate(trail_chars):
-                        tx = sx - vx * (k * 0.024)
-                        ty = sy - vy * (k * 0.024)
-                        c_i = int(tx * (self.cols - 1))
-                        r_i = int(ty * (self.rows - 1))
-                        if 0 <= r_i < int(self.rows * 0.62) and 0 <= c_i < self.cols:
-                            tf = fade * (1.0 - k / len(trail_chars))
-                            self.char_codes[r_i, c_i] = ch_code
-                            self.r_arr[r_i, c_i] = 255
-                            self.g_arr[r_i, c_i] = 244 if k < 2 else 225
-                            self.b_arr[r_i, c_i] = 210 if k < 2 else 255
-                            self.a_arr[r_i, c_i] = int(min(255, tf * 255))
+                    trail = [ord('★'), ord('*'), ord('='), ord('~'), ord('-'), ord('-'), ord('.'), ord('.')]
+                    for k, ch_c in enumerate(trail):
+                        tx = sx - vx * (k * 0.015)
+                        ty = sy - vy * (k * 0.015)
+                        ci = int(tx * (self.cols - 1))
+                        ri = int(ty * (self.rows - 1))
+                        if 0 <= ri < int(self.rows * 0.60) and 0 <= ci < self.cols:
+                            tf = fade * (1.0 - k / len(trail))
+                            self.char_codes[ri, ci] = ch_c
+                            self.r_arr[ri, ci] = 255
+                            self.g_arr[ri, ci] = 244 if k < 2 else 225
+                            self.b_arr[ri, ci] = 210 if k < 2 else 255
+                            self.a_arr[ri, ci] = int(min(255, tf * 255))
                             if k < 2:
-                                self.glow_arr[r_i, c_i] = 3
+                                self.glow_arr[ri, ci] = 3
                     alive_stars.append(st)
             self.shooting_stars = alive_stars
 
             # ------------------------------------------------------------
-            # LAYER 3: Distant Vintage Farmhouse + Warm Yellowish Window
+            # 3. CLEARLY VISIBLE VINTAGE FARMHOUSE & CHIMNEY SMOKE
             # ------------------------------------------------------------
-            hm = self.house_mask
-            self.char_codes[hm] = self.house_chars[hm]
-            self.r_arr[hm] = np.where(self.house_dark[hm], 30, 51)
-            self.g_arr[hm] = np.where(self.house_dark[hm], 24, 39)
-            self.b_arr[hm] = np.where(self.house_dark[hm], 24, 36)
-            self.a_arr[hm] = 245
-            self.glow_arr[hm] = 0
+            # Curling chimney smoke wisps (clearly visible pale slate-silver)
+            for k in range(18):
+                u = k / 17.0
+                sm_y = self.chimney_top_yn - u * 0.105
+                sm_x = self.chimney_top_xn + math.sin(t * 1.4 - u * 4.8) * 0.010 + u * 0.016
+                ri = int(sm_y * (self.rows - 1))
+                ci = int(sm_x * (self.cols - 1))
+                if 0 <= ri < self.rows and 0 <= ci < self.cols:
+                    s_ch = ord('~') if k % 3 == 0 else (ord(':') if k % 3 == 1 else ord('.'))
+                    self.char_codes[ri, ci] = s_ch
+                    self.r_arr[ri, ci] = 155
+                    self.g_arr[ri, ci] = 165
+                    self.b_arr[ri, ci] = 195
+                    self.a_arr[ri, ci] = int((1.0 - u * 0.85) * 195)
 
-            wm = self.window_mask
-            self.char_codes[wm] = self.win_chars[wm]
-            self.r_arr[wm] = 255
-            self.g_arr[wm] = 209
-            self.b_arr[wm] = 92
-            self.a_arr[wm] = 255
-            self.glow_arr[wm] = 3
+            # Warm golden light pool on porch & grass below
+            pl = self.porch_light_pool
+            if np.any(pl):
+                self.char_codes[pl] = ord('.')
+                self.r_arr[pl] = 215
+                self.g_arr[pl] = 165
+                self.b_arr[pl] = 68
+                self.a_arr[pl] = 145
+
+            # Cottage walls (clear warm umber-oak contrast against night sky)
+            hw = self.house_walls
+            self.char_codes[hw] = self.wall_chars[hw]
+            self.r_arr[hw] = 88
+            self.g_arr[hw] = 66
+            self.b_arr[hw] = 58
+            self.a_arr[hw] = 255
+            self.glow_arr[hw] = 0
+
+            # Porch posts, roof & deck
+            hp = self.house_porch
+            self.char_codes[hp] = ord('|')
+            self.r_arr[hp] = 108
+            self.g_arr[hp] = 82
+            self.b_arr[hp] = 68
+            self.a_arr[hp] = 255
+
+            # Steeply pitched roof + bright moonlight rim-lighting
+            hr = self.house_roof
+            self.char_codes[hr] = self.roof_chars[hr]
+            self.r_arr[hr] = 68
+            self.g_arr[hr] = 56
+            self.b_arr[hr] = 58
+            self.a_arr[hr] = 255
+
+            hrm = self.house_rim
+            self.char_codes[hrm] = self.roof_chars[hrm]
+            self.r_arr[hrm] = 145
+            self.g_arr[hrm] = 156
+            self.b_arr[hrm] = 192
+            self.a_arr[hrm] = 255
+
+            # Chimney
+            hc = self.house_chimney
+            self.char_codes[hc] = ord('#')
+            self.r_arr[hc] = 96
+            self.g_arr[hc] = 62
+            self.b_arr[hc] = 56
+            self.a_arr[hc] = 255
+
+            # Glowing warm yellowish window (#ffcf54) with dark '+' crossbars
+            wg = self.win_glow_mask
+            self.char_codes[wg] = ord('@')
+            self.r_arr[wg] = 255
+            self.g_arr[wg] = 207
+            self.b_arr[wg] = 84
+            self.a_arr[wg] = 255
+            self.glow_arr[wg] = 3
+
+            wf = self.win_frame_mask
+            self.char_codes[wf] = ord('+')
+            self.r_arr[wf] = 34
+            self.g_arr[wf] = 22
+            self.b_arr[wf] = 18
+            self.a_arr[wf] = 255
+            self.glow_arr[wf] = 0
 
             # ------------------------------------------------------------
-            # LAYER 4: The Small Reflective Pond & Raindrop Ripples
+            # 4. REFLECTIVE SMALL POND & RIPPLES
             # ------------------------------------------------------------
+            pb = self.pond_bank
+            if np.any(pb):
+                self.char_codes[pb] = ord('~')
+                self.r_arr[pb] = 34
+                self.g_arr[pb] = 64
+                self.b_arr[pb] = 52
+                self.a_arr[pb] = 235
+
             pm = self.pond_mask
             if np.any(pm):
-                # Horizontal sine-wave water distortion
-                y_grid_p = self.yg[pm]
-                x_grid_p = self.xg[pm]
-                x_off = np.sin(y_grid_p * 0.4 + t * 1.2) * 1.6
-                # Subtle water texture
-                wave_tex = np.sin((x_grid_p + x_off) * 0.55 + y_grid_p * 1.3 - t * 0.9)
-                p_ch = np.where(wave_tex > 0.55, ord('~'),
-                       np.where(wave_tex > 0.05, ord('-'), ord('.')))
+                yg_p = self.yg[pm]
+                xg_p = self.xg[pm]
+                x_off = np.sin(yg_p * 0.8 + t * 1.5) * 2.4
+                scan = np.sin((xg_p + x_off) * 0.42 + yg_p * 1.2 - t * 1.1)
+                p_ch = np.where(scan > 0.35, ord('~'), np.where(scan > -0.15, ord('-'), ord('.')))
 
-                # Mirror Moon, Window, and Lilies vertically across pond top/horizon
-                xn_dist = self.xn[pm] + x_off / max(1, self.cols)
+                xn_d = self.xn[pm] + x_off / max(1, self.cols)
                 yn_p = self.yn[pm]
 
-                # Reflected moon
-                rm_dx = (xn_dist - self.moon_xn) * self.aspect
-                rm_dy = (yn_p - (self.pond_top_yn + 0.055))
-                rm_hit = (rm_dx * rm_dx + rm_dy * rm_dy) <= (0.078 ** 2)
+                # Moonlight column reflection
+                rm_dx = (xn_d - self.moon_xn) * self.aspect
+                rm_hit = (np.abs(rm_dx) < 0.075) & (np.sin(yg_p * 1.3 + t * 2.0) > -0.3)
 
-                # Reflected warm farmhouse window
-                rw_dx = (xn_dist - self.window_xn) * self.aspect
-                rw_dy = (yn_p - (self.pond_top_yn + 0.045)) * 0.65
-                rw_hit = (rw_dx * rw_dx + rw_dy * rw_dy) <= (0.045 ** 2)
+                # Farmhouse warm window reflection (angled slightly into pond)
+                rw_dx = (xn_d - 0.36) * self.aspect
+                rw_hit = (np.abs(rw_dx) < 0.038) & (yn_p < 0.76) & (np.sin(yg_p * 1.7 - t * 1.8) > -0.25)
 
-                # Reflected crimson lily glow along lower pond edge
-                rl_hit = (yn_p > 0.78) & (np.sin(xn_dist * 26.0 + 0.4) > 0.35)
+                # Crimson lily reflection along lower pond bank
+                rl_hit = (yn_p > 0.76) & (np.sin(xn_d * 24.0 + 0.5) > 0.20)
 
-                rr = np.full(xn_dist.shape, 10, dtype=np.uint8)
-                rg = np.full(xn_dist.shape, 19, dtype=np.uint8)
-                rb = np.full(xn_dist.shape, 32, dtype=np.uint8)
-                ra = np.full(xn_dist.shape, 190, dtype=np.uint8)
+                rr = np.full(xn_d.shape, 20, dtype=np.uint8)
+                rg = np.full(xn_d.shape, 42, dtype=np.uint8)
+                rb = np.full(xn_d.shape, 68, dtype=np.uint8)
+                ra = np.full(xn_d.shape, 225, dtype=np.uint8)
 
-                rr = np.where(rm_hit, 118, rr)
-                rg = np.where(rm_hit, 128, rg)
-                rb = np.where(rm_hit, 145, rb)
-                ra = np.where(rm_hit, 205, ra)
+                rr = np.where(rm_hit, 185, rr)
+                rg = np.where(rm_hit, 188, rg)
+                rb = np.where(rm_hit, 205, rb)
+                ra = np.where(rm_hit, 240, ra)
 
-                rr = np.where(rw_hit, 155, rr)
-                rg = np.where(rw_hit, 122, rg)
-                rb = np.where(rw_hit, 58, rb)
-                ra = np.where(rw_hit, 215, ra)
+                rr = np.where(rw_hit, 225, rr)
+                rg = np.where(rw_hit, 175, rg)
+                rb = np.where(rw_hit, 75, rb)
+                ra = np.where(rw_hit, 240, ra)
 
-                rr = np.where(rl_hit, 86, rr)
-                rg = np.where(rl_hit, 14, rg)
-                rb = np.where(rl_hit, 26, rb)
-                ra = np.where(rl_hit, 185, ra)
+                rr = np.where(rl_hit, 145, rr)
+                rg = np.where(rl_hit, 24, rg)
+                rb = np.where(rl_hit, 40, rb)
+                ra = np.where(rl_hit, 210, ra)
 
                 self.char_codes[pm] = np.where(rm_hit | rw_hit, ord('~'), p_ch)
                 self.r_arr[pm] = rr
@@ -1146,52 +1238,43 @@
                 self.a_arr[pm] = ra
                 self.glow_arr[pm] = 0
 
-                # Subtle shoreline bank highlight
-                pe = self.pond_edge
-                self.char_codes[pe] = ord('~')
-                self.r_arr[pe] = 24
-                self.g_arr[pe] = 44
-                self.b_arr[pe] = 56
-                self.a_arr[pe] = 175
-
-            # Expanding Pond Ripples
+            # Expanding ripples
             alive_ripples = []
             for rip in self.ripples:
                 rx, ry, age, life, golden = rip
                 age += dt
                 if age < life:
                     rip[2] = age
-                    rad = 0.01 + age * 0.065
+                    rad = 0.008 + age * 0.062
                     fade = 1.0 - (age / life)
-                    # Elliptical ring
                     rdx = (self.xn - rx) * self.aspect
-                    rdy = (self.yn - ry) * 2.2
+                    rdy = (self.yn - ry) * 2.3
                     rdist = np.sqrt(rdx * rdx + rdy * rdy)
-                    ring = self.pond_mask & (np.abs(rdist - rad) < 0.0085)
+                    ring = self.pond_mask & (np.abs(rdist - rad) < 0.0065)
                     if np.any(ring):
-                        ring_ch = np.where(rdx[ring] < -rad * 0.4, ord('('),
-                                  np.where(rdx[ring] > rad * 0.4, ord(')'), ord('~')))
-                        self.char_codes[ring] = ring_ch
+                        r_ch = np.where(rdx[ring] < -rad * 0.35, ord('('),
+                               np.where(rdx[ring] > rad * 0.35, ord(')'), ord('~')))
+                        self.char_codes[ring] = r_ch
                         if golden:
                             self.r_arr[ring] = 255
-                            self.g_arr[ring] = 150
+                            self.g_arr[ring] = 155
                             self.b_arr[ring] = 105
                             self.glow_arr[ring] = 2
                         else:
-                            self.r_arr[ring] = 165
-                            self.g_arr[ring] = 200
-                            self.b_arr[ring] = 240
-                        self.a_arr[ring] = int(fade * 215)
+                            self.r_arr[ring] = 175
+                            self.g_arr[ring] = 210
+                            self.b_arr[ring] = 245
+                        self.a_arr[ring] = int(fade * 225)
                     alive_ripples.append(rip)
             self.ripples = alive_ripples
 
             # ------------------------------------------------------------
-            # LAYER 5: Blood-Red Spider Lily Garden (Lycoris radiata)
+            # 5. PHOTOREALISTIC BLOOD-RED SPIDER LILIES (Lycoris radiata)
             # ------------------------------------------------------------
             self._render_spider_lilies(t)
 
             # ------------------------------------------------------------
-            # LAYER 6: Super-Slow Rain & Magical Fireflies
+            # 6. SUPER-SLOW RAIN & WARM GOLD FIREFLIES
             # ------------------------------------------------------------
             for drop in self.raindrops:
                 dx_n, dy_n, vy_n, vx_n, c_var = drop
@@ -1200,12 +1283,10 @@
                 if dx_n < 0.0:
                     dx_n += 1.0
 
-                r_i = int(dy_n * (self.rows - 1))
-                c_i = int(dx_n * (self.cols - 1))
-
-                # Trigger pond ripple when raindrop enters pond zone
-                if 0 <= r_i < self.rows and 0 <= c_i < self.cols:
-                    if self.pond_mask[r_i, c_i] and self.rng.random() < 0.25:
+                ri = int(dy_n * (self.rows - 1))
+                ci = int(dx_n * (self.cols - 1))
+                if 0 <= ri < self.rows and 0 <= ci < self.cols:
+                    if self.pond_mask[ri, ci] and self.rng.random() < 0.22:
                         self.spawn_ripple(dx_n, dy_n, golden=False)
                         dy_n = 0.0
                         dx_n = float(self.rng.uniform(0.0, 1.0))
@@ -1215,17 +1296,14 @@
                     dx_n = float(self.rng.uniform(0.0, 1.0))
 
                 drop[0], drop[1] = dx_n, dy_n
+                if 0 <= ri < self.rows and 0 <= ci < self.cols:
+                    if self.glow_arr[ri, ci] == 0:
+                        self.char_codes[ri, ci] = ord('|') if c_var == 0 else ord('/')
+                        self.r_arr[ri, ci] = 180
+                        self.g_arr[ri, ci] = 205
+                        self.b_arr[ri, ci] = 240
+                        self.a_arr[ri, ci] = 72
 
-                if 0 <= r_i < self.rows and 0 <= c_i < self.cols:
-                    # Only draw rain where it doesn't overwrite dense lily/window cores
-                    if self.glow_arr[r_i, c_i] == 0:
-                        self.char_codes[r_i, c_i] = ord('|') if c_var == 0 else (ord('/') if c_var == 1 else ord('.'))
-                        self.r_arr[r_i, c_i] = 180
-                        self.g_arr[r_i, c_i] = 205
-                        self.b_arr[r_i, c_i] = 240
-                        self.a_arr[r_i, c_i] = 74  # ~0.29 alpha
-
-            # Fireflies
             for fly in self.fireflies:
                 fx, fy, fvy, fphase, fspeed = fly
                 fy -= fvy * dt
@@ -1235,18 +1313,17 @@
                     fx = float(self.rng.uniform(0.05, 0.95))
                 fly[0], fly[1] = fx, fy
 
-                r_i = int(fy * (self.rows - 1))
-                c_i = int(fx * (self.cols - 1))
-                if 0 <= r_i < self.rows and 0 <= c_i < self.cols:
+                ri = int(fy * (self.rows - 1))
+                ci = int(fx * (self.cols - 1))
+                if 0 <= ri < self.rows and 0 <= ci < self.cols:
                     pulse = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * fspeed * 2.2 + fphase))
-                    self.char_codes[r_i, c_i] = ord('*') if pulse > 0.72 else ord('·')
-                    self.r_arr[r_i, c_i] = 255
-                    self.g_arr[r_i, c_i] = 224
-                    self.b_arr[r_i, c_i] = 125
-                    self.a_arr[r_i, c_i] = int(pulse * 245)
-                    self.glow_arr[r_i, c_i] = 3
+                    self.char_codes[ri, ci] = ord('*') if pulse > 0.7 else ord('·')
+                    self.r_arr[ri, ci] = 255
+                    self.g_arr[ri, ci] = 224
+                    self.b_arr[ri, ci] = 125
+                    self.a_arr[ri, ci] = int(pulse * 245)
+                    self.glow_arr[ri, ci] = 3
 
-            # Push flat typed arrays across bridge in one call
             window.renderAsciiFrame(
                 self.rows, self.cols,
                 to_js(self.char_codes.ravel()),
@@ -1259,99 +1336,147 @@
                 self.window_xn, self.window_yn
             )
 
-        def _set_cell(self, r_i, c_i, code, r, g, b, a=255, glow=0):
-            if 0 <= r_i < self.rows and 0 <= c_i < self.cols:
-                self.char_codes[r_i, c_i] = code
-                self.r_arr[r_i, c_i] = r
-                self.g_arr[r_i, c_i] = g
-                self.b_arr[r_i, c_i] = b
-                self.a_arr[r_i, c_i] = a
-                self.glow_arr[r_i, c_i] = glow
-
         def _render_spider_lilies(self, t):
-            # Scale bloom size proportionally to viewport
-            base_scale = min(self.cols * 0.085, self.rows * 0.22)
-            base_scale = max(5.5, base_scale)
+            # Base scale in grid rows for well-separated, distinct botanical blooms
+            base_r_scale = max(7.0, self.rows * 0.062)
+            cols_m1 = self.cols - 1
+            rows_m1 = self.rows - 1
 
-            for idx, (bx_n, by_n, h_n, phase) in enumerate(self.lilies):
-                sway = math.sin(t * 0.8 + bx_n * 10.0 + phase) * 1.4
-                base_c = bx_n * (self.cols - 1)
-                base_r = by_n * (self.rows - 1)
-                top_r = max(self.rows * 0.70, base_r - h_n * self.rows)
+            u_p = np.linspace(0.0, 1.0, self.n_petal_steps, dtype=np.float32)
+            u_s = np.linspace(0.10, 1.0, self.n_stamen_steps, dtype=np.float32)
+
+            for idx, (bx_n, by_n, h_n, sc_mul, phase) in enumerate(self.lilies):
+                base_c = bx_n * cols_m1
+                base_r = by_n * rows_m1
+                sway = math.sin(t * 0.7 + base_c * 0.02 + phase) * (2.2 * sc_mul)
+                top_r = max(self.rows * 0.66, base_r - h_n * self.rows)
                 top_c = base_c + sway
 
-                # 1. Curved Stem (dark emerald-charcoal #162b22 to #284a38)
-                stem_steps = max(6, int(base_r - top_r) + 2)
-                for s in range(stem_steps):
-                    u = s / max(1, stem_steps - 1)
-                    # Quadratic sway curve
-                    sc_f = base_c + sway * (u * u)
-                    sr_f = base_r - (base_r - top_r) * u
-                    r_i = int(round(sr_f))
-                    c_i = int(round(sc_f))
-                    lean = sway * u
-                    s_ch = ord('/') if lean > 0.35 else (ord('\\') if lean < -0.35 else ord('|'))
-                    g_val = int(43 + u * 31)
-                    self._set_cell(r_i, c_i, s_ch, int(22 + u * 18), g_val, int(34 + u * 22), 240, 0)
+                # 1. Curved Stem (clear dark emerald #245c40 -> #38825a)
+                stem_n = max(12, int(base_r - top_r) + 4)
+                su = np.linspace(0.0, 1.0, stem_n, dtype=np.float32)
+                sc_arr = np.round(base_c + sway * (su * su)).astype(np.int32)
+                sr_arr = np.round(base_r - (base_r - top_r) * su).astype(np.int32)
+                valid_s = (sr_arr >= 0) & (sr_arr < self.rows) & (sc_arr >= 0) & (sc_arr < self.cols)
+                sr_v = sr_arr[valid_s]
+                sc_v = sc_arr[valid_s]
+                su_v = su[valid_s]
+                s_ch = ord('/') if sway > 0.6 else (ord('\\') if sway < -0.6 else ord('|'))
+                self.char_codes[sr_v, sc_v] = s_ch
+                self.r_arr[sr_v, sc_v] = (32 + su_v * 24).astype(np.uint8)
+                self.g_arr[sr_v, sc_v] = (86 + su_v * 44).astype(np.uint8)
+                self.b_arr[sr_v, sc_v] = (58 + su_v * 32).astype(np.uint8)
+                self.a_arr[sr_v, sc_v] = 250
+                self.glow_arr[sr_v, sc_v] = 0
 
-                # 2. Six backward-curving, ruffled radial petals (polar r, theta)
-                bloom_r = base_scale * (0.72 + (idx % 3) * 0.14)
-                for p_i in range(6):
-                    theta0 = (p_i / 6.0) * 2.0 * math.pi + phase * 0.15 + sway * 0.04
-                    # Sample along radial curve
-                    p_steps = max(6, int(bloom_r * 1.6))
-                    for k in range(p_steps):
-                        u = k / max(1, p_steps - 1)
-                        r_dist = u * bloom_r
-                        # PETAL_RUFFLE sine modifier + backward recurve
-                        petal_ruffle = 0.24 * math.sin(u * 10.5 + p_i * 1.7 + t * 1.1)
-                        recurve = 0.48 * (u ** 1.7) * (1.0 if math.cos(theta0) >= 0 else -1.0)
-                        ang = theta0 + petal_ruffle + recurve * 0.35
+                # 5-6 pedicels at top of stalk
+                bloom_rad = base_r_scale * sc_mul
+                for pd_i in range(5):
+                    pd_ang = -math.pi * 0.5 + (pd_i - 2) * 0.38
+                    for pk in range(1, 5):
+                        pu = pk / 4.0
+                        pr_i = int(round(top_r + math.sin(pd_ang) * pu * 2.2))
+                        pc_i = int(round(top_c + math.cos(pd_ang) * pu * 3.4))
+                        if 0 <= pr_i < self.rows and 0 <= pc_i < self.cols:
+                            self.char_codes[pr_i, pc_i] = ord(';')
+                            self.r_arr[pr_i, pc_i] = 48
+                            self.g_arr[pr_i, pc_i] = 84
+                            self.b_arr[pr_i, pc_i] = 56
+                            self.a_arr[pr_i, pc_i] = 230
 
-                        pc = top_c + math.cos(ang) * r_dist * 1.35
-                        pr = top_r + math.sin(ang) * r_dist * 0.58 + (u * u) * (bloom_r * 0.22)
+                # 2. Six backward-curving ruffled petals (vectorized with ribbon width)
+                for p_i in range(self.n_petals):
+                    theta0 = (p_i / 6.0) * 2.0 * math.pi + phase * 0.14 + sway * 0.025
+                    ruffle = 0.22 * np.sin(u_p * 12.0 + p_i * 1.9 + t * 1.0)
+                    recurve = 0.52 * (u_p ** 1.65) * (1.0 if math.cos(theta0) >= 0 else -1.0)
+                    ang = theta0 + ruffle + recurve * 0.36
 
-                        r_i = int(round(pr))
-                        c_i = int(round(pc))
+                    # Aspect-scaled coordinates (monospace cell is ~1.58x taller than wide)
+                    px = top_c + np.cos(ang) * (u_p * bloom_rad * 1.65)
+                    py = top_r + np.sin(ang) * (u_p * bloom_rad * 0.72) + (u_p * u_p) * (bloom_rad * 0.32)
 
-                        # Embedded secret text ("gorakee * lily * bloom * ")
-                        txt_idx = (idx * 7 + p_i * 5 + k) % SECRET_LEN
-                        ch_code = int(SECRET_CODES[txt_idx])
-                        if ch_code == C_SPACE:
-                            ch_code = ord('*') if u > 0.7 else ord(':')
+                    # Perpendicular normal for petal width (3-cell wide ribbon in middle)
+                    nx = -np.sin(ang)
+                    ny = np.cos(ang) * 0.55
 
-                        # Strict Blood-Red Palette: #6e0812 -> #b80d1e -> #dc142c -> #ff384c
-                        if u < 0.28:
-                            cr, cg, cb = 110, 8, 18
-                        elif u < 0.62:
-                            cr, cg, cb = 184, 13, 30
-                        elif u < 0.85:
-                            cr, cg, cb = 220, 20, 44
+                    for w_off in (-1.0, 0.0, 1.0):
+                        # Taper petal width near base & tip
+                        w_scale = np.where((u_p > 0.18) & (u_p < 0.88), 1.0, 0.0)
+                        if w_off != 0.0:
+                            mask_w = w_scale > 0.5
+                            pc_f = px[mask_w] + nx[mask_w] * w_off
+                            pr_f = py[mask_w] + ny[mask_w] * w_off
+                            u_sub = u_p[mask_w]
+                            is_edge = True
                         else:
-                            cr, cg, cb = 255, 56, 76
+                            pc_f = px
+                            pr_f = py
+                            u_sub = u_p
+                            is_edge = False
 
-                        self._set_cell(r_i, c_i, ch_code, cr, cg, cb, 250, 2)
+                        ci = np.round(pc_f).astype(np.int32)
+                        ri = np.round(pr_f).astype(np.int32)
+                        v = (ri >= 0) & (ri < self.rows) & (ci >= 0) & (ci < self.cols)
+                        if not np.any(v):
+                            continue
+                        ri_v, ci_v, u_v = ri[v], ci[v], u_sub[v]
 
-                # 3. Long, delicate upward-curling stamens with glowing anther tips
-                for st_i in range(6):
-                    s_ang = ((st_i + 0.5) / 6.0) * 2.0 * math.pi + sway * 0.05
-                    st_len = bloom_r * 1.65
-                    st_steps = max(7, int(st_len * 1.5))
-                    for k in range(2, st_steps):
-                        u = k / max(1, st_steps - 1)
-                        # Sweeping outward then curling upward
-                        sc = top_c + math.cos(s_ang) * (u * st_len * 1.45)
-                        sr = top_r + math.sin(s_ang) * (u * st_len * 0.42) - (u * u) * (bloom_r * 0.68)
-                        r_i = int(round(sr))
-                        c_i = int(round(sc))
-                        if k == st_steps - 1:
-                            # Glowing anther tip (#ff8c69 / #ff384c)
-                            self._set_cell(r_i, c_i, ord('*'), 255, 140, 105, 255, 2)
-                        elif k % 2 == 0:
-                            self._set_cell(r_i, c_i, ord('·'), 220, 32, 52, 205, 2)
+                        # Secret text inside bright petal cores + smooth luminance ramp
+                        sec_idx = (idx * 7 + p_i * 5 + np.arange(len(u_v))) % SECRET_LEN
+                        ramp_i = np.clip((5 + u_v * 10).astype(np.int32), 3, 15)
+                        ch_v = np.where(
+                            (not is_edge) & (u_v > 0.25) & (u_v < 0.85),
+                            SECRET_CODES[sec_idx],
+                            RAMP_CODES[ramp_i]
+                        )
 
-                # Luminous arterial crimson bloom core
-                self._set_cell(int(round(top_r)), int(round(top_c)), ord('@'), 255, 56, 76, 255, 2)
+                        # Arterial blood-red: #7a0610 core -> #c91022 body -> #ff3347 glowing edges
+                        if is_edge:
+                            rr = np.clip(200 + u_v * 55, 0, 255).astype(np.uint8)
+                            rg = np.clip(25 + u_v * 28, 0, 255).astype(np.uint8)
+                            rb = np.clip(40 + u_v * 32, 0, 255).astype(np.uint8)
+                        else:
+                            rr = np.clip(122 + u_v * 115, 0, 255).astype(np.uint8)
+                            rg = np.clip(6 + u_v * 24, 0, 255).astype(np.uint8)
+                            rb = np.clip(16 + u_v * 34, 0, 255).astype(np.uint8)
+
+                        self.char_codes[ri_v, ci_v] = ch_v
+                        self.r_arr[ri_v, ci_v] = rr
+                        self.g_arr[ri_v, ci_v] = rg
+                        self.b_arr[ri_v, ci_v] = rb
+                        self.a_arr[ri_v, ci_v] = 250
+                        self.glow_arr[ri_v, ci_v] = 2
+
+                # 3. 18 Long, hair-thin, upward-sweeping curved stamens + glowing #ff7b59 anthers
+                for st_i in range(self.n_stamens):
+                    s_ang = ((st_i + 0.5) / self.n_stamens) * 2.0 * math.pi + phase * 0.2 + sway * 0.03
+                    st_len = bloom_rad * (1.75 + (st_i % 3) * 0.22)
+                    # Sweeping outward and curling gracefully upward
+                    sx = top_c + np.cos(s_ang) * (u_s * st_len * 1.72)
+                    sy = top_r + np.sin(s_ang) * (u_s * st_len * 0.45) - (u_s ** 1.85) * (bloom_rad * 0.92)
+
+                    ci = np.round(sx).astype(np.int32)
+                    ri = np.round(sy).astype(np.int32)
+                    v = (ri >= 0) & (ri < self.rows) & (ci >= 0) & (ci < self.cols)
+                    if not np.any(v):
+                        continue
+                    ri_v, ci_v, u_v = ri[v], ci[v], u_s[v]
+                    self.char_codes[ri_v, ci_v] = np.where(u_v > 0.92, ord('*'), ord(':'))
+                    self.r_arr[ri_v, ci_v] = np.where(u_v > 0.92, 255, 225)
+                    self.g_arr[ri_v, ci_v] = np.where(u_v > 0.92, 123, 38)
+                    self.b_arr[ri_v, ci_v] = np.where(u_v > 0.92, 89, 58)
+                    self.a_arr[ri_v, ci_v] = np.where(u_v > 0.92, 255, 210)
+                    self.glow_arr[ri_v, ci_v] = 2
+
+                # Luminous arterial crimson center core
+                cr_i, cc_i = int(round(top_r)), int(round(top_c))
+                if 0 <= cr_i < self.rows and 0 <= cc_i < self.cols:
+                    self.char_codes[cr_i, cc_i] = ord('@')
+                    self.r_arr[cr_i, cc_i] = 255
+                    self.g_arr[cr_i, cc_i] = 51
+                    self.b_arr[cr_i, cc_i] = 71
+                    self.a_arr[cr_i, cc_i] = 255
+                    self.glow_arr[cr_i, cc_i] = 2
 
     dims = window.getGardenDimensions()
     garden = MidnightGarden(dims[0], dims[1])
