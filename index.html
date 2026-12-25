@@ -184,7 +184,7 @@
   <div id="vintage-vignette"></div>
   <div id="film-grain"></div>
 
-  <div id="sky-hint">Click the sky for a shooting star · Tap the pond for ripples</div>
+  <div id="sky-hint">Click the sky for a shooting star · Tap the pond for ripples · Click the moon for Dracula</div>
 
   <div id="controls-bar">
     <button id="sound-toggle-btn" class="garden-btn" type="button">♪ Rain &amp; Chimes</button>
@@ -245,7 +245,8 @@
         width: window.innerWidth, height: window.innerHeight,
         dpr: Math.min(window.devicePixelRatio || 1, 2),
         fontSize: 6.5, cellW: 3.9, cellH: 6.2, cols: 280, rows: 135,
-        firstFrameRendered: false, pendingClicks: []
+        firstFrameRendered: false, pendingClicks: [],
+        pointerX: -1.0, pointerY: -1.0, pointerActive: false
       };
 
       const lilyCanvas = document.createElement('canvas');
@@ -299,6 +300,7 @@
         state.pendingClicks.length = 0;
         return copy;
       };
+      window.getGardenPointer = () => [state.pointerX, state.pointerY, state.pointerActive];
 
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -307,11 +309,21 @@
         state.pendingClicks.push([xNorm, yNorm]);
       });
 
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          state.pointerX = (e.clientX - rect.left) / rect.width;
+          state.pointerY = (e.clientY - rect.top) / rect.height;
+          state.pointerActive = true;
+        }
+      });
+
       window.renderAsciiFrame = (
         rows, cols,
         charCodes, rArr, gArr, bArr, aArr, glowArr,
         moonXNorm, moonYNorm, winXNorm, winYNorm,
-        stemData, stamenData, petalData
+        stemData, stamenData, petalData,
+        gothicTint, bloodMoonPhase
       ) => {
         const w = state.width, h = state.height;
         const cw = state.cellW, ch = state.cellH, fs = state.fontSize;
@@ -324,6 +336,15 @@
         skyGrad.addColorStop(1.0, '#05060b');
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, w, h);
+
+        if (gothicTint > 0.05) {
+          const atm = ctx.createRadialGradient(w * 0.77, h * 0.20, 10, w * 0.5, h * 0.45, w * 0.85);
+          atm.addColorStop(0.0, `rgba(165, 18, 38, ${(0.11 * bloodMoonPhase).toFixed(3)})`);
+          atm.addColorStop(0.5, `rgba(48, 14, 42, ${(0.09 * gothicTint).toFixed(3)})`);
+          atm.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = atm;
+          ctx.fillRect(0, 0, w, h * 0.85);
+        }
 
         const pondRefGrad = ctx.createLinearGradient(0, h * 0.67, 0, h * 0.80);
         pondRefGrad.addColorStop(0.0, 'rgba(190, 18, 35, 0.22)');
@@ -605,11 +626,19 @@
     C_STAR_CHARS = np.array([ord('.'), ord('+'), ord('*'), ord('✦')], dtype=np.uint16)
 
     # ============================================================================
-    # V3 SETUP: 4-Pine Grove + Solo Weeping Willow + Fireflies + Sparkles
+    # V7: Braille 2x4 sub-pixel bitmask mapping
+    # Each char cell (2 cols x 4 rows of sub-pixels) -> U+2800..U+28FF
+    # ============================================================================
+    _BRAILLE_BITS = (
+        (0, 0, 0x01), (0, 1, 0x02), (0, 2, 0x04), (0, 3, 0x40),
+        (1, 0, 0x08), (1, 1, 0x10), (1, 2, 0x20), (1, 3, 0x80),
+    )
+
+    # ============================================================================
+    # V3 SETUP: 4-Pine Grove + Solo Weeping Willow + Fireflies
     # ============================================================================
     _v3_rng = random.Random(42)
 
-    # 1. Woodland Grove of 4 Pine Trees on the Right Side of the Farmhouse
     FOREST_TREES = [
         {"x": 0.295, "base_y": 0.642, "h": 0.23, "w": 0.052},
         {"x": 0.335, "base_y": 0.642, "h": 0.29, "w": 0.064},
@@ -617,18 +646,16 @@
         {"x": 0.415, "base_y": 0.642, "h": 0.16, "w": 0.040},
     ]
 
-    # 2. Solo Weeping Willow Canopy Strands (Anchored at x = 0.088, y = 0.37)
     WILLOW_CENTER_X = 0.088
     WILLOW_STRANDS = []
     for _i in range(74):
-        _t_span = (_i / 73.0) * 2 - 1  # -1 to 1 across canopy
+        _t_span = (_i / 73.0) * 2 - 1
         _bx = WILLOW_CENTER_X + _t_span * 0.088
         _by = 0.37 + (_t_span * _t_span) * 0.045 + _v3_rng.uniform(-0.012, 0.012)
         _length = _v3_rng.uniform(0.17, 0.265) * (1.0 - 0.22 * abs(_t_span))
         _phase = _v3_rng.uniform(0, 2 * math.pi)
         WILLOW_STRANDS.append((_bx, _by, _length, _phase, _t_span))
 
-    # 3. Golden-Amber Fireflies Under Willow & Near Farmhouse Porch (22 total)
     WILLOW_FIREFLIES = []
     for _i in range(22):
         if _i < 15:
@@ -638,8 +665,7 @@
             _fx = _v3_rng.uniform(0.175, 0.275)
             _fy = _v3_rng.uniform(0.57, 0.645)
         WILLOW_FIREFLIES.append({
-            "bx": _fx,
-            "by": _fy,
+            "bx": _fx, "by": _fy,
             "rx": _v3_rng.uniform(0.008, 0.022),
             "ry": _v3_rng.uniform(0.006, 0.016),
             "spd": _v3_rng.uniform(0.45, 1.15),
@@ -647,7 +673,6 @@
             "char": _v3_rng.choice(["*", "·", "✦"]),
         })
 
-    # 4. Shooting Star Golden-Crimson Sparkle Trail Particles
     STAR_SPARKLES = []
 
     def emit_star_sparkles(sx, sy, count=3):
@@ -662,6 +687,11 @@
                 "ch": random.choice(["✦", "*", "·", "+"]),
             })
 
+    # ============================================================================
+    # V5 DRACULA SECTION REMOVED (DRACULA_ART deleted)
+    # V7 Braille-sculpted Dracula replaces the ASCII template.
+    # ============================================================================
+
     class MidnightGarden:
         def __init__(self, rows, cols):
             self.rng = np.random.default_rng(20261225)
@@ -672,7 +702,44 @@
             self.shooting_stars = []
             self.ripples = []
             self.raindrops = []
-            self.fireflies = []   # old scattered fireflies removed; see WILLOW_FIREFLIES
+            self.fireflies = []
+
+            # V4 LIVING WORLD STATE
+            self.pointer_state = {"x": -1.0, "y": -1.0, "active": False}
+            self.crow_state = {
+                "mode": "perched", "x": 0.242, "y": 0.556,
+                "vx": 0.0, "vy": 0.0, "timer": 18.0, "flap_phase": 0.0,
+            }
+            self.sky_bats = []
+            self.crimson_petals = []
+            self.spirit_moths = []
+            self.pond_koi = {"active": False, "x": 0.25, "y": 0.74, "dir": 1, "life": 0.0}
+            self.constellation_nodes = []
+            self.next_meteor_shower = 45.0
+            self.meteor_burst_remaining = 0
+            self.meteor_burst_tick = 0.0
+
+            # V7 BRAILLE-SCULPTED DRACULA STATE
+            self.dracula_seq = {
+                "active": True,
+                "timer": 0.0,
+                "cooldown": 25.0,
+                "x": 0.65,
+                "y": 0.25,
+                "vx": -0.020,
+                "vy": 0.003,
+            }
+            self.vortex_particles = [
+                {
+                    "ang": random.uniform(0, 2 * math.pi),
+                    "rad": random.uniform(0.006, 0.045),
+                    "spd": random.uniform(3.5, 6.5),
+                    "y_off": random.uniform(-0.10, 0.10),
+                    "ch": random.choice(["~", "*", "❧", "·", ":"]),
+                    "is_red": random.random() > 0.35,
+                }
+                for _ in range(56)
+            ]
 
             self.resize(rows, cols)
             self._init_particles()
@@ -808,7 +875,6 @@
                               np.where((yg_i % 2) == 0, ord('#'), ord(':')))
 
         def _init_lilies(self):
-            # Bottom-edge full-width lily carpet (from previous v2)
             lily_rng = random.Random(99)
             self.bg_lilies = []
             self.fg_lilies = []
@@ -848,7 +914,6 @@
                     float(self.rng.uniform(-0.007, -0.003)),
                     int(self.rng.integers(0, 2))
                 ])
-            # Old scattered fireflies removed. WILLOW_FIREFLIES (v3) handles all fireflies.
             self.fireflies = []
 
         def spawn_shooting_star(self, target_xn=None, target_yn=None):
@@ -872,25 +937,142 @@
         def spawn_ripple(self, xn, yn, golden=False):
             self.ripples.append([float(xn), float(yn), 0.0, 1.15, golden])
 
+        def register_v4_sky_click(self, nx, ny):
+            self.constellation_nodes.append({"x": float(nx), "y": float(ny), "life": 1.0})
+            if len(self.constellation_nodes) > 6:
+                self.constellation_nodes.pop(0)
+
+        def get_v4_wind_gust(self, t):
+            base = math.sin(t * 0.22) * math.sin(t * 0.09)
+            gust = max(0.0, math.sin(t * 0.14)) ** 4
+            return 0.35 + base * 0.45 + gust * 1.45
+
+        def _put_grid(self, c, r, ch_ord, cr, cg, cb, ca, glow=0):
+            if 0 <= r < self.rows and 0 <= c < self.cols:
+                self.char_codes[r, c] = ch_ord
+                self.r_arr[r, c] = max(0, min(255, cr))
+                self.g_arr[r, c] = max(0, min(255, cg))
+                self.b_arr[r, c] = max(0, min(255, cb))
+                self.a_arr[r, c] = max(0, min(255, ca))
+                if glow:
+                    self.glow_arr[r, c] = glow
+
+        # V7: trigger Dracula sequence on demand
+        def _trigger_dracula(self, nx=0.66, ny=0.25):
+            self.dracula_seq["active"] = True
+            self.dracula_seq["timer"] = 0.0
+            self.dracula_seq["x"] = float(nx)
+            self.dracula_seq["y"] = float(ny)
+            self.dracula_seq["vx"] = -0.020 if nx > 0.5 else 0.020
+            self.dracula_seq["vy"] = 0.003
+
         def _process_clicks(self):
             clicks = window.popGardenClicks()
             if not clicks:
                 return
             for pt in clicks:
                 cx, cy = float(pt[0]), float(pt[1])
-                if cy < 0.60:
-                    self.spawn_shooting_star(cx, cy)
+                if cy < 0.62:
+                    # V7: moon click -> Dracula only; elsewhere -> star + constellation
+                    if abs(cx - 0.77) < 0.08 and abs(cy - 0.20) < 0.08:
+                        self._trigger_dracula(cx, cy)
+                    else:
+                        self.spawn_shooting_star(cx, cy)
+                        self.register_v4_sky_click(cx, cy)
                 elif 0.65 <= cy <= 0.86:
                     self.spawn_ripple(cx, cy, golden=True)
 
         # ========================================================================
-        # V3 TREES: 4-pine grove (right of farmhouse) + solo willow (left)
-        # Called BEFORE farmhouse rendering so trees sit behind/beside cottage.
+        # V7: CONTINUOUS SCULPTURAL DRACULA FIELD
+        # u in [-1, 1] horizontal, v in [0, 1] vertical (0=hair top, 1=cloak hem)
+        # Materials: H=hair, F=face, E=crimson eye, L=cravat, R=blood-red silk,
+        #            C=velvet cloak, W=moonlit silver rim
+        # ========================================================================
+        def _sample_dracula_pixel(self, u, v, t):
+            # Wind ripple across lower cape
+            wind = math.sin(t * 2.5 - v * 6.5) * (v ** 1.4) * 0.11
+            uw = u - wind
+
+            # 1. HEAD & SWEPT-BACK HAIR (v: 0.03 to 0.21)
+            hu = (u - 0.04) / 0.145
+            hv = (v - 0.12) / 0.09
+            if hu * hu + hv * hv <= 1.05:
+                profile_edge = (
+                    0.85
+                    + 0.18 * math.exp(-((v - 0.125) / 0.022) ** 2)
+                    - 0.12 * max(0.0, (v - 0.15) / 0.06)
+                )
+                if hu <= profile_edge:
+                    if v < 0.085 or (hu < -0.15 and v < 0.16):
+                        rim = 1.0 if hu > 0.45 or v < 0.048 else 0.5
+                        return ("H", rim)
+                    if 0.098 <= v <= 0.114 and 0.22 <= hu <= 0.46:
+                        return ("E", 1.0)
+                    face_shade = 0.45 + 0.55 * max(0.0, min(1.0, (hu + 0.4) / 1.2))
+                    if 0.145 <= v <= 0.162 and -0.1 <= hu <= 0.45:
+                        face_shade *= 0.55
+                    return ("F", face_shade)
+
+            # 2. HIGH UPTURNED VICTORIAN COLLAR (v: 0.145 to 0.295)
+            if 0.145 <= v <= 0.295:
+                collar_t = (v - 0.145) / 0.15
+                left_outer = -0.16 - 0.26 * (1.0 - collar_t * 0.65)
+                left_inner = -0.05 - 0.06 * (1.0 - collar_t)
+                if left_outer <= u <= left_inner:
+                    if u - left_outer < 0.035:
+                        return ("W", 0.95)
+                    return ("R", 0.65 + 0.35 * collar_t)
+
+                right_inner = 0.09 + 0.04 * (1.0 - collar_t)
+                right_outer = 0.19 + 0.22 * (1.0 - collar_t * 0.65)
+                if right_inner <= u <= right_outer:
+                    if right_outer - u < 0.038:
+                        return ("W", 1.0)
+                    return ("R", 0.75 + 0.25 * collar_t)
+
+                if -0.04 <= u <= 0.08 and 0.20 <= v <= 0.29:
+                    return ("L", 0.88)
+
+            # 3. BILLOWING GOTHIC CLOAK (v: 0.22 to 1.0)
+            if 0.22 <= v <= 1.0:
+                body_t = (v - 0.22) / 0.78
+                left_edge = (
+                    -(0.24 + 0.64 * (body_t ** 0.78))
+                    + math.sin(v * 9.0 + t * 2.1) * 0.04 * body_t
+                )
+                right_edge = (
+                    (0.20 + 0.46 * (body_t ** 0.85))
+                    + math.cos(v * 8.0 - t * 1.9) * 0.035 * body_t
+                )
+
+                hem_cut = 1.0 - 0.08 * (0.5 + 0.5 * math.sin(uw * 26.0 + t * 2.0))
+                if v <= hem_cut and left_edge <= uw <= right_edge:
+                    if right_edge - uw < 0.036:
+                        return ("W", 0.96)
+                    if uw - left_edge < 0.025 and body_t < 0.45:
+                        return ("W", 0.72)
+
+                    red_fold_left = left_edge + 0.03 + 0.14 * math.sin(body_t * math.pi)
+                    if uw <= red_fold_left and body_t < 0.86:
+                        fold_shade = 0.6 + 0.4 * math.sin(uw * 35.0 + v * 12.0)
+                        return ("R", fold_shade)
+
+                    drape_wave = math.sin(uw * 24.0 - body_t * 3.5 + math.sin(v * 5.0))
+                    if drape_wave > 0.42:
+                        return ("C", 0.85)
+                    elif drape_wave < -0.45:
+                        return ("C", 0.28)
+                    else:
+                        return ("C", 0.55)
+
+            return (None, 0.0)
+
+        # ========================================================================
+        # V3 TREES
         # ========================================================================
         def _render_v3_trees(self, t):
             rows, cols = self.rows, self.cols
 
-            # --- A. 4-PINE WOODLAND GROVE (x = 0.295 to 0.415) ---
             for tree in FOREST_TREES:
                 tx, by, th, tw = tree["x"], tree["base_y"], tree["h"], tree["w"]
                 r_top = int((by - th) * rows)
@@ -907,28 +1089,24 @@
                             continue
                         norm_x = (c / cols - tx) / max(0.001, half_w)
                         if norm_x > 0.72:
-                            # Bright moonlit rim on right edge
                             self.char_codes[r, c] = ord('*')
                             self.r_arr[r, c] = 155
                             self.g_arr[r, c] = 205
                             self.b_arr[r, c] = 195
                             self.a_arr[r, c] = int(0.85 * 255)
                         elif norm_x < -0.78:
-                            # Dark left edge
                             self.char_codes[r, c] = ord(':')
                             self.r_arr[r, c] = 85
                             self.g_arr[r, c] = 130
                             self.b_arr[r, c] = 125
                             self.a_arr[r, c] = int(0.62 * 255)
                         else:
-                            # Visible pine-emerald body
                             self.char_codes[r, c] = ord('^') if (c + r) % 2 == 0 else ord('#')
                             self.r_arr[r, c] = 42
                             self.g_arr[r, c] = 74
                             self.b_arr[r, c] = 72
                             self.a_arr[r, c] = int(0.88 * 255)
 
-            # --- B. SOLO WEEPING WILLOW TRUNK (x = 0.088) ---
             for step in range(32):
                 st = step / 31.0
                 tx = WILLOW_CENTER_X - 0.008 * math.sin(st * math.pi)
@@ -936,7 +1114,6 @@
                 tc, tr = int(tx * cols), int(ty * rows)
                 if not (0 <= tr < rows):
                     continue
-
                 if 0 <= tc - 1 < cols:
                     self.char_codes[tr, tc - 1] = ord('|')
                     self.r_arr[tr, tc - 1] = 72
@@ -956,7 +1133,6 @@
                     self.b_arr[tr, tc + 1] = 155
                     self.a_arr[tr, tc + 1] = int(0.85 * 255)
 
-            # --- B2. SWAYING WILLOW TENDRILS (3-zone gradient) ---
             for bx, by, length, phase, side_t in WILLOW_STRANDS:
                 sway = math.sin(t * 0.75 + phase) * 0.009
                 steps = max(6, int(length * rows * 1.25))
@@ -992,13 +1168,11 @@
                     self.char_codes[r_i, c_i] = ch
 
         # ========================================================================
-        # V3 MAGIC: Willow reflection + Mist wisp + Porch lantern + Fireflies + Sparkles
-        # Called AFTER farmhouse/pond/lilies so these effects appear on top.
+        # V3 MAGIC
         # ========================================================================
         def _render_v3_magic(self, t, dt):
             rows, cols = self.rows, self.cols
 
-            # --- C. SHIMMERING WILLOW REFLECTION ON FAR-LEFT ---
             pond_top, pond_bot = 0.655, 0.815
             for r in range(int(pond_top * rows), int(pond_bot * rows)):
                 if not (0 <= r < rows):
@@ -1021,7 +1195,6 @@
                         self.b_arr[r, c] = 170
                         self.a_arr[r, c] = a_val
 
-            # --- D. GENTLE MIST WISP OVER POND SHORELINE (y = 0.648) ---
             mist_shift = (t * 0.012) % 1.2 - 0.1
             for c in range(int(0.02 * cols), int(0.98 * cols)):
                 if not (0 <= c < cols):
@@ -1041,7 +1214,6 @@
                         self.b_arr[r_i, c] = 235
                         self.a_arr[r_i, c] = int(max(0, min(255, alpha * 255)))
 
-            # --- E. WARM FLICKERING PORCH LANTERN (x = 0.246, y = 0.614) ---
             lx, ly = 0.246, 0.614
             flicker = 0.78 + 0.22 * math.sin(t * 7.5) * math.cos(t * 11.3)
             c_i = int(lx * cols)
@@ -1061,7 +1233,6 @@
                 self.a_arr[r_i, c_i] = int(flicker * 255)
                 self.glow_arr[r_i, c_i] = 3
 
-            # --- F. GOLDEN-AMBER FIREFLIES UNDER WILLOW & PORCH ---
             for ff in WILLOW_FIREFLIES:
                 fx = ff["bx"] + math.sin(t * ff["spd"] + ff["phase"]) * ff["rx"]
                 fy = ff["by"] + math.cos(t * ff["spd"] * 0.8 + ff["phase"]) * ff["ry"]
@@ -1077,7 +1248,6 @@
                     if pulse > 0.45:
                         self.glow_arr[r_i, c_i] = 3
 
-            # --- G. SHOOTING STAR GOLDEN-CRIMSON SPARKLES ---
             for sp in STAR_SPARKLES[:]:
                 sp["x"] += sp["vx"] * dt
                 sp["y"] += sp["vy"] * dt
@@ -1103,11 +1273,356 @@
                             self.glow_arr[r_i, c_i] = 2
                     self.a_arr[r_i, c_i] = int(max(0, min(255, sp["life"] * 255)))
 
+        # ========================================================================
+        # V4 LIVING WORLD
+        # ========================================================================
+        def _render_v4_living_world(self, t, dt):
+            rows, cols = self.rows, self.cols
+
+            if self.pointer_state["active"] and self.pointer_state["y"] < 0.72:
+                px = self.pointer_state["x"]
+                py = self.pointer_state["y"]
+                for ff in WILLOW_FIREFLIES[:5]:
+                    ff["bx"] += (px - ff["bx"]) * dt * 0.25
+                    ff["by"] += (py - ff["by"]) * dt * 0.25
+
+            if t >= self.next_meteor_shower:
+                self.meteor_burst_remaining = random.randint(4, 6)
+                self.next_meteor_shower = t + random.uniform(75.0, 130.0)
+
+            if self.meteor_burst_remaining > 0 and t >= self.meteor_burst_tick:
+                self.spawn_shooting_star(
+                    random.uniform(0.35, 0.92),
+                    random.uniform(0.05, 0.26)
+                )
+                self.meteor_burst_remaining -= 1
+                self.meteor_burst_tick = t + random.uniform(0.6, 1.3)
+
+            # GOTHIC CROW
+            crow = self.crow_state
+            crow["timer"] -= dt
+            if crow["mode"] == "perched":
+                cx, cy = crow["x"], crow["y"]
+                c_col, c_row = int(cx * cols), int(cy * rows)
+                head_turn = 1 if math.sin(t * 0.7) > 0.55 else 0
+
+                head_ch = ord('o') if head_turn == 0 else ord('°')
+                self._put_grid(c_col, c_row - 1, head_ch, 210, 195, 225, 234, glow=1)
+                beak_ch = ord('>') if head_turn == 0 else ord('<')
+                beak_col = c_col + (1 if head_turn == 0 else -1)
+                self._put_grid(beak_col, c_row - 1, beak_ch, 180, 165, 195, 217)
+                self._put_grid(c_col - 1, c_row, ord('/'), 145, 135, 170, 191)
+                self._put_grid(c_col, c_row, ord('@'), 28, 22, 36, 250)
+                self._put_grid(c_col + 1, c_row, ord('\\'), 145, 135, 170, 191)
+                self._put_grid(c_col - 1, c_row + 1, ord('/'), 55, 45, 68, 230)
+                self._put_grid(c_col, c_row + 1, ord('v'), 45, 36, 58, 230)
+
+                if crow["timer"] <= 0:
+                    crow["mode"] = "flying"
+                    crow["vx"] = 0.042
+                    crow["vy"] = -0.022
+                    crow["timer"] = 16.0
+            else:
+                crow["x"] += crow["vx"] * dt
+                crow["y"] += crow["vy"] * dt + math.sin(t * 3.2) * 0.0004
+                crow["flap_phase"] += dt * 7.5
+                flap = math.sin(crow["flap_phase"])
+                cc, cr = int(crow["x"] * cols), int(crow["y"] * rows)
+                wing_ch = ord('^') if flap > 0.25 else (ord('~') if flap > -0.25 else ord('v'))
+                row_off = 0 if flap > 0 else 1
+                self._put_grid(cc - 2, cr + row_off, wing_ch, 165, 150, 185, 209, glow=1)
+                self._put_grid(cc - 1, cr, ord('/'), 85, 72, 105, 230)
+                self._put_grid(cc, cr, ord('v'), 25, 20, 34, 250)
+                self._put_grid(cc + 1, cr, ord('\\'), 85, 72, 105, 230)
+                self._put_grid(cc + 2, cr + row_off, wing_ch, 165, 150, 185, 209, glow=1)
+
+                if crow["x"] > 1.05 or crow["timer"] <= 0:
+                    crow["mode"] = "perched"
+                    crow["x"] = 0.242
+                    crow["y"] = 0.556
+                    crow["timer"] = random.uniform(28.0, 50.0)
+
+            # CRIMSON ROSE PETALS
+            if len(self.crimson_petals) < 6 and random.random() < dt * 0.25:
+                self.crimson_petals.append({
+                    "x": random.uniform(0.05, 0.95),
+                    "y": random.uniform(0.15, 0.45),
+                    "vx": random.uniform(0.006, 0.016),
+                    "vy": random.uniform(0.010, 0.020),
+                    "phase": random.uniform(0, 6.28),
+                })
+
+            for pet in self.crimson_petals[:]:
+                pet["x"] += (pet["vx"] + math.sin(t * 1.4 + pet["phase"]) * 0.008) * dt
+                pet["y"] += pet["vy"] * dt
+                if pet["y"] > 0.96 or pet["x"] > 1.02:
+                    self.crimson_petals.remove(pet)
+                    continue
+                ch = ord('❧') if int(t * 3) % 2 == 0 else ord('~')
+                self._put_grid(int(pet["x"] * cols), int(pet["y"] * rows),
+                               ch, 215, 22, 46, int(0.72 * 255))
+
+            # SPIRIT MOTHS
+            if len(self.spirit_moths) < 2 and random.random() < dt * 0.06:
+                self.spirit_moths.append({
+                    "x": random.uniform(0.08, 0.16),
+                    "y": random.uniform(0.52, 0.62),
+                    "vx": random.uniform(0.014, 0.024),
+                    "vy": random.uniform(0.004, 0.010),
+                    "phase": random.uniform(0, 6.28),
+                    "life": 1.0,
+                })
+
+            for moth in self.spirit_moths[:]:
+                moth["x"] += moth["vx"] * dt
+                moth["y"] += moth["vy"] * dt + math.sin(t * 5.0 + moth["phase"]) * 0.0012
+                moth["life"] -= dt * 0.045
+                if moth["life"] <= 0 or moth["x"] > 0.96 or moth["y"] > 0.95:
+                    self.spirit_moths.remove(moth)
+                    continue
+                mc, mr = int(moth["x"] * cols), int(moth["y"] * rows)
+                wing_l = ord('(') if int(t * 12) % 2 == 0 else ord('{')
+                wing_r = ord(')') if int(t * 12) % 2 == 0 else ord('}')
+                alpha_a = int(min(0.92, moth["life"] * 1.5) * 255)
+                self._put_grid(mc - 1, mr, wing_l, 255, 110, 125, alpha_a)
+                self._put_grid(mc, mr, ord('*'), 255, 238, 175, alpha_a, glow=3)
+                self._put_grid(mc + 1, mr, wing_r, 255, 110, 125, alpha_a)
+
+            # KOI
+            koi = self.pond_koi
+            if not koi["active"] and random.random() < dt * 0.05:
+                koi["active"] = True
+                koi["dir"] = 1 if random.random() > 0.5 else -1
+                koi["x"] = 0.18 if koi["dir"] == 1 else 0.78
+                koi["y"] = random.uniform(0.69, 0.79)
+                koi["life"] = 1.0
+
+            if koi["active"]:
+                koi["x"] += koi["dir"] * 0.016 * dt
+                koi["y"] += math.sin(t * 2.2) * 0.0003
+                koi["life"] -= dt * 0.05
+                kc, kr = int(koi["x"] * cols), int(koi["y"] * rows)
+                ka = min(0.58, koi["life"] * 0.9)
+                ka_a = int(ka * 255)
+                tail_a = int(ka * 0.5 * 255)
+                if koi["dir"] == 1:
+                    self._put_grid(kc - 1, kr, ord('~'), 185, 215, 240, tail_a)
+                    self._put_grid(kc, kr, ord('>'), 255, 175, 95, ka_a)
+                    self._put_grid(kc + 1, kr, ord('<'), 255, 175, 95, ka_a)
+                    self._put_grid(kc + 2, kr, ord('>'), 255, 175, 95, ka_a)
+                else:
+                    self._put_grid(kc, kr, ord('<'), 255, 175, 95, ka_a)
+                    self._put_grid(kc + 1, kr, ord('>'), 255, 175, 95, ka_a)
+                    self._put_grid(kc + 2, kr, ord('<'), 255, 175, 95, ka_a)
+                    self._put_grid(kc + 3, kr, ord('~'), 185, 215, 240, tail_a)
+                if koi["life"] <= 0 or koi["x"] < 0.10 or koi["x"] > 0.85:
+                    koi["active"] = False
+
+            # CONSTELLATIONS
+            for node in self.constellation_nodes[:]:
+                node["life"] -= dt * 0.065
+                if node["life"] <= 0:
+                    self.constellation_nodes.remove(node)
+
+            for idx in range(len(self.constellation_nodes)):
+                n1 = self.constellation_nodes[idx]
+                self._put_grid(int(n1["x"] * cols), int(n1["y"] * rows),
+                               ord('✦'), 255, 232, 165,
+                               int(max(0, min(255, n1["life"] * 255))), glow=3)
+                if idx > 0:
+                    n0 = self.constellation_nodes[idx - 1]
+                    alpha_l = min(n0["life"], n1["life"]) * 0.45
+                    steps = 16
+                    for s in range(1, steps):
+                        u = s / steps
+                        lx = n0["x"] + (n1["x"] - n0["x"]) * u
+                        ly = n0["y"] + (n1["y"] - n0["y"]) * u
+                        self._put_grid(int(lx * cols), int(ly * rows),
+                                       ord('·'), 215, 225, 255,
+                                       int(max(0, min(255, alpha_l * 255))))
+
+        # ========================================================================
+        # V7: BRAILLE-SCULPTED DRACULA METAMORPHOSIS
+        # Bat -> Crimson Vortex -> High-Res Braille Dracula -> Cloud Dissolve
+        # ========================================================================
+        def _render_dracula_metamorphosis(self, t, dt):
+            rows, cols = self.rows, self.cols
+
+            if not self.dracula_seq["active"]:
+                self.dracula_seq["cooldown"] -= dt
+                if self.dracula_seq["cooldown"] <= 0:
+                    self._trigger_dracula(
+                        random.uniform(0.60, 0.75),
+                        random.uniform(0.22, 0.30)
+                    )
+                return
+
+            self.dracula_seq["timer"] += dt
+            seq_t = self.dracula_seq["timer"]
+
+            if seq_t > 17.5:
+                self.dracula_seq["active"] = False
+                self.dracula_seq["cooldown"] = random.uniform(40.0, 65.0)
+                return
+
+            move_factor = max(0.0, 1.0 - max(0.0, (seq_t - 4.2) / 2.2))
+            self.dracula_seq["x"] += self.dracula_seq["vx"] * dt * move_factor
+            self.dracula_seq["y"] += (self.dracula_seq["vy"] + math.sin(t * 3.8) * 0.0022 * move_factor) * dt
+
+            cx = self.dracula_seq["x"]
+            cy = self.dracula_seq["y"]
+            cc = int(cx * cols)
+            cr = int(cy * rows)
+
+            # --- STAGE 1: ARTICULATED GOTHIC BAT (0.0s - 5.2s) ---
+            if seq_t < 5.2:
+                bat_alpha = 1.0 if seq_t < 4.5 else max(0.0, 1.0 - (seq_t - 4.5) / 0.7)
+                flap = math.sin(t * 9.5)
+                wing_y1 = -1 if flap > 0.25 else (0 if flap > -0.25 else 1)
+                wing_y2 = -2 if flap > 0.35 else (0 if flap > -0.2 else 2)
+
+                body_a = int(245 * bat_alpha)
+                rim_a = int(240 * bat_alpha)
+                eye_a = int(250 * bat_alpha)
+
+                self._put_grid(cc - 1, cr - 1, ord('^'), 225, 215, 245, rim_a, glow=1)
+                self._put_grid(cc + 1, cr - 1, ord('^'), 225, 215, 245, rim_a, glow=1)
+                self._put_grid(cc - 1, cr, ord('·'), 255, 36, 62, eye_a, glow=2)
+                self._put_grid(cc, cr, ord('@'), 68, 56, 92, body_a)
+                self._put_grid(cc + 1, cr, ord('·'), 255, 36, 62, eye_a, glow=2)
+                self._put_grid(cc, cr + 1, ord('v'), 225, 215, 245, rim_a, glow=1)
+
+                for dx in range(2, 10):
+                    wy = wing_y1 if dx < 5 else wing_y2
+                    scallop = 1 if dx in (4, 7, 9) and flap < 0 else 0
+                    self._put_grid(cc - dx, cr + wy - 1,
+                                   ord('_') if dx < 6 else ord('/'),
+                                   225, 215, 245, rim_a, glow=1)
+                    self._put_grid(cc - dx, cr + wy + scallop,
+                                   ord('#') if dx < 6 else ord('\\'),
+                                   68, 56, 92, body_a)
+                    self._put_grid(cc + dx, cr + wy - 1,
+                                   ord('_') if dx < 6 else ord('\\'),
+                                   225, 215, 245, rim_a, glow=1)
+                    self._put_grid(cc + dx, cr + wy + scallop,
+                                   ord('#') if dx < 6 else ord('/'),
+                                   68, 56, 92, body_a)
+
+            # --- STAGE 2: CRIMSON VORTEX TRANSFORMATION (4.4s - 7.4s) ---
+            if 4.4 <= seq_t <= 7.4:
+                v_env = math.sin(((seq_t - 4.4) / 3.0) * math.pi)
+                for vp in self.vortex_particles:
+                    ang = vp["ang"] + t * vp["spd"]
+                    rad = vp["rad"] * (0.4 + 0.9 * v_env)
+                    vx = cx + math.cos(ang) * rad * 1.4
+                    vy = cy + vp["y_off"] * v_env + math.sin(ang) * rad * 0.5
+                    if vp["is_red"]:
+                        self._put_grid(int(vx * cols), int(vy * rows),
+                                       ord(vp["ch"]), 242, 32, 56,
+                                       int(240 * v_env), glow=2)
+                    else:
+                        self._put_grid(int(vx * cols), int(vy * rows),
+                                       ord(vp["ch"]), 225, 215, 245,
+                                       int(210 * v_env), glow=1)
+
+            # --- STAGE 3 & 4: BRAILLE DRACULA -> NIGHT CLOUDS (6.4s - 17.5s) ---
+            if seq_t >= 6.4:
+                if seq_t < 7.8:
+                    alpha = (seq_t - 6.4) / 1.4
+                    cloud_dissolve = 0.0
+                elif seq_t < 13.6:
+                    alpha = 1.0
+                    cloud_dissolve = 0.0
+                else:
+                    cloud_dissolve = (seq_t - 13.6) / 3.9
+                    alpha = max(0.0, 1.0 - cloud_dissolve)
+
+                # 34 char cols x 32 char rows = 68 x 128 Braille sub-pixel canvas
+                box_cols = 34
+                box_rows = 32
+                left_c = cc - box_cols // 2
+                top_r = cr - box_rows // 3
+
+                for r_off in range(box_rows):
+                    drift_c = int(round(cloud_dissolve * math.sin(r_off * 0.75 + t * 1.6) * 12.0))
+                    drift_r = -int(round(cloud_dissolve * 3.2))
+                    for c_off in range(box_cols):
+                        mask = 0
+                        dominant_mat = None
+                        total_shade = 0.0
+                        hits = 0
+
+                        for sx, sy, bit in _BRAILLE_BITS:
+                            u = ((c_off + (sx + 0.5) * 0.5) / box_cols) * 2.0 - 1.0
+                            v = (r_off + (sy + 0.5) * 0.25) / box_rows
+                            mat, shade = self._sample_dracula_pixel(u, v, t)
+                            if mat is not None:
+                                mask |= bit
+                                total_shade += shade
+                                hits += 1
+                                # Priority: E > W > F > L > R > H > C
+                                if dominant_mat is None or mat in ("E", "W", "F", "L", "R"):
+                                    if dominant_mat != "E":
+                                        dominant_mat = mat
+
+                        if mask == 0:
+                            continue
+
+                        avg_shade = total_shade / max(1, hits)
+                        draw_c = left_c + c_off + drift_c
+                        draw_r = top_r + r_off + drift_r
+
+                        if cloud_dissolve > 0.30:
+                            ch = '~' if (c_off + r_off) % 2 == 0 else ('=' if cloud_dissolve < 0.65 else ':')
+                            self._put_grid(draw_c, draw_r, ord(ch),
+                                           160, 175, 218,
+                                           int(alpha * 0.80 * 255), glow=1)
+                        else:
+                            brail_ord = 0x2800 + mask
+                            if dominant_mat == "E":
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               255, 38, 64,
+                                               int(alpha * 255), glow=2)
+                            elif dominant_mat == "F":
+                                lum = int(185 + 65 * avg_shade)
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               lum, max(0, lum - 10), min(255, lum + 12),
+                                               int(0.96 * alpha * 255), glow=1)
+                            elif dominant_mat == "L":
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               242, 236, 248,
+                                               int(0.94 * alpha * 255), glow=1)
+                            elif dominant_mat == "W":
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               222, 218, 248,
+                                               int(0.95 * alpha * 255), glow=1)
+                            elif dominant_mat == "R":
+                                r_val = int(165 + 75 * avg_shade)
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               r_val, 16, 40,
+                                               int(0.96 * alpha * 255), glow=2)
+                            elif dominant_mat == "H":
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               96, 86, 126,
+                                               int(0.95 * alpha * 255))
+                            else:
+                                base_r = int(52 + 44 * avg_shade)
+                                base_g = int(44 + 38 * avg_shade)
+                                base_b = int(76 + 56 * avg_shade)
+                                self._put_grid(draw_c, draw_r, brail_ord,
+                                               base_r, base_g, base_b,
+                                               int(0.95 * alpha * 255))
+
         def step_and_render(self):
             now = time.perf_counter()
             dt = min(0.08, max(0.001, now - self.last_t))
             self.last_t = now
             t = now - self.t0
+
+            ptr = window.getGardenPointer()
+            self.pointer_state["x"] = float(ptr[0])
+            self.pointer_state["y"] = float(ptr[1])
+            self.pointer_state["active"] = bool(ptr[2])
 
             self._process_clicks()
 
@@ -1119,7 +1634,7 @@
             self.a_arr.fill(0)
             self.glow_arr.fill(0)
 
-            # 1. STARS & SHOOTING STARS (with sparkle emission)
+            # 1. STARS & SHOOTING STARS
             twinkle = 0.4 + 0.6 * np.sin(t * self.star_speed + self.star_phase)
             sr, sc = self.star_r, self.star_c
             self.char_codes[sr, sc] = self.star_char
@@ -1158,7 +1673,6 @@
                 if np.any(over_moon):
                     self.a_arr[over_moon] = (self.a_arr[over_moon] * 0.58).astype(np.uint8)
 
-            # SHOOTING STARS (with golden-crimson sparkle emission)
             alive_stars = []
             for st in self.shooting_stars:
                 sx, sy, vx, vy, age, life = st
@@ -1168,7 +1682,6 @@
                     sy += vy * dt
                     st[0], st[1], st[4] = sx, sy, age
 
-                    # V3: Emit sparkles along the star's path (65% chance per frame)
                     if random.random() < 0.65:
                         emit_star_sparkles(sx, sy, 1)
 
@@ -1191,7 +1704,7 @@
                     alive_stars.append(st)
             self.shooting_stars = alive_stars
 
-            # 3. V3 TREES (replaces old tree rendering; drawn BEFORE farmhouse)
+            # 3. V3 TREES
             self._render_v3_trees(t)
 
             # CHIMNEY SMOKE
@@ -1209,7 +1722,7 @@
                     self.b_arr[ri, ci] = 195
                     self.a_arr[ri, ci] = int((1.0 - u * 0.85) * 195)
 
-            # WARM GOLDEN LIGHT POOL ON PORCH & GRASS
+            # WARM PORCH LIGHT POOL
             pl = self.porch_light_pool
             if np.any(pl):
                 self.char_codes[pl] = ord('.')
@@ -1332,7 +1845,6 @@
                 self.a_arr[pm] = ra
                 self.glow_arr[pm] = 0
 
-            # RIPPLES
             alive_ripples = []
             for rip in self.ripples:
                 rx, ry, age, life, golden = rip
@@ -1362,10 +1874,10 @@
                     alive_ripples.append(rip)
             self.ripples = alive_ripples
 
-            # 5. SPIDER LILIES (bottom-edge carpet)
+            # 5. SPIDER LILIES
             stem_buf, stamen_buf, petal_buf = self._render_spider_lilies(t)
 
-            # 6. SUPER-SLOW RAIN
+            # 6. RAIN
             for drop in self.raindrops:
                 dx_n, dy_n, vy_n, vx_n, c_var = drop
                 dy_n += vy_n * dt
@@ -1394,8 +1906,18 @@
                         self.b_arr[ri, ci] = 240
                         self.a_arr[ri, ci] = 72
 
-            # 7. V3 MAGIC (willow reflection + mist + lantern + fireflies + sparkles)
+            # 7. V3 MAGIC
             self._render_v3_magic(t, dt)
+
+            # 8. V4 LIVING WORLD
+            self._render_v4_living_world(t, dt)
+
+            # 9. V7 BRAILLE DRACULA METAMORPHOSIS
+            self._render_dracula_metamorphosis(t, dt)
+
+            cycle = (t / 1200.0) * 2 * math.pi
+            gothic_tint = 0.5 + 0.5 * math.sin(cycle)
+            blood_moon_phase = max(0.0, math.sin(cycle * 0.5)) ** 3
 
             window.renderAsciiFrame(
                 self.rows, self.cols,
@@ -1409,7 +1931,9 @@
                 self.window_xn, self.window_yn,
                 to_js(stem_buf),
                 to_js(stamen_buf),
-                to_js(petal_buf)
+                to_js(petal_buf),
+                float(gothic_tint),
+                float(blood_moon_phase)
             )
 
         def _sprinkle_lacy_ascii(self, pts_x, pts_y, n_dots, r, g, b, a, chars):
@@ -1429,16 +1953,22 @@
             stamens = []
             petals = []
 
-            # 1. bg_lilies is empty — pond stays 100% open
-            for bx, by, rad, phase in self.bg_lilies:
-                pass
+            wind_gust = self.get_v4_wind_gust(t)
 
-            # 2. Bottom-edge Lily Carpet
             for idx, (bx, by, h_n, rad, bend, phase, tier) in enumerate(self.fg_lilies):
                 wind = math.sin(t * 0.65 + phase) + 0.3 * math.sin(t * 1.4 + phase)
                 wind_lag = math.sin(t * 0.65 + phase - 0.5) + 0.3 * math.sin(t * 1.4 + phase - 0.7)
-                sway = wind * (0.008 if tier == 3 else 0.005)
-                tip_lag = wind_lag * (0.011 if tier == 3 else 0.007)
+
+                cursor_push = 0.0
+                if self.pointer_state["active"]:
+                    dx = bx - self.pointer_state["x"]
+                    dy = (by - h_n) - self.pointer_state["y"]
+                    dist = math.hypot(dx, dy)
+                    if dist < 0.14:
+                        cursor_push = (0.14 - dist) * (0.18 if dx >= 0 else -0.18)
+
+                sway = wind * (0.008 if tier == 3 else 0.005) * wind_gust + cursor_push
+                tip_lag = wind_lag * (0.011 if tier == 3 else 0.007) * wind_gust
 
                 tc = bx + bend + sway
                 tr = by - h_n
