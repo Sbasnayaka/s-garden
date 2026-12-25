@@ -626,8 +626,18 @@
     C_STAR_CHARS = np.array([ord('.'), ord('+'), ord('*'), ord('✦')], dtype=np.uint16)
 
     # ============================================================================
-    # V7: Braille 2x4 sub-pixel bitmask mapping
-    # Each char cell (2 cols x 4 rows of sub-pixels) -> U+2800..U+28FF
+    # V9: DRACULA APPEARANCE TIMING — CHANGE THESE TO ADJUST SCHEDULE
+    # ============================================================================
+    # First auto-appearance after page load (seconds). Set to 0.0 for immediate.
+    DRACULA_FIRST_DELAY = 30.0
+    # Gap between auto-appearances (seconds). 1800 = 30 minutes.
+    #   900  = 15 min
+    #   1800 = 30 min  (current)
+    #   3600 = 60 min
+    DRACULA_APPEARANCE_GAP = 1800.0
+
+    # ============================================================================
+    # V8: Braille 2x4 sub-pixel bitmask mapping (each char = 8 Braille dots)
     # ============================================================================
     _BRAILLE_BITS = (
         (0, 0, 0x01), (0, 1, 0x02), (0, 2, 0x04), (0, 3, 0x40),
@@ -688,8 +698,8 @@
             })
 
     # ============================================================================
-    # V5 DRACULA SECTION REMOVED (DRACULA_ART deleted)
-    # V7 Braille-sculpted Dracula replaces the ASCII template.
+    # V9: DRACULA_ART has been removed.
+    # Dracula is sculpted continuously via _sample_dracula_pixel() + Braille.
     # ============================================================================
 
     class MidnightGarden:
@@ -719,15 +729,17 @@
             self.meteor_burst_remaining = 0
             self.meteor_burst_tick = 0.0
 
-            # V7 BRAILLE-SCULPTED DRACULA STATE
+            # V9 BRAILLE DRACULA SEQUENCE STATE
+            # active=False means Dracula is not currently appearing; cooldown
+            # counts down to the next auto-appearance.
             self.dracula_seq = {
-                "active": True,
+                "active": False,
                 "timer": 0.0,
-                "cooldown": 25.0,
-                "x": 0.65,
+                "cooldown": DRACULA_FIRST_DELAY,
+                "x": 0.62,
                 "y": 0.25,
-                "vx": -0.020,
-                "vy": 0.003,
+                "vx": -0.008,
+                "vy": 0.001,
             }
             self.vortex_particles = [
                 {
@@ -738,7 +750,16 @@
                     "ch": random.choice(["~", "*", "❧", "·", ":"]),
                     "is_red": random.random() > 0.35,
                 }
-                for _ in range(56)
+                for _ in range(50)
+            ]
+            self.vortex_bats = [
+                {
+                    "ang": random.uniform(0, 2 * math.pi),
+                    "rad": random.uniform(0.035, 0.075),
+                    "spd": random.uniform(2.5, 4.5),
+                    "y_off": random.uniform(-0.06, 0.06),
+                }
+                for _ in range(11)
             ]
 
             self.resize(rows, cols)
@@ -957,14 +978,15 @@
                 if glow:
                     self.glow_arr[r, c] = glow
 
-        # V7: trigger Dracula sequence on demand
-        def _trigger_dracula(self, nx=0.66, ny=0.25):
+        # V9: Trigger Dracula; resets the cooldown for after this appearance ends.
+        def _trigger_dracula(self, nx=0.62, ny=0.25):
             self.dracula_seq["active"] = True
             self.dracula_seq["timer"] = 0.0
             self.dracula_seq["x"] = float(nx)
             self.dracula_seq["y"] = float(ny)
-            self.dracula_seq["vx"] = -0.020 if nx > 0.5 else 0.020
-            self.dracula_seq["vy"] = 0.003
+            self.dracula_seq["vx"] = -0.008
+            self.dracula_seq["vy"] = 0.001
+            self.dracula_seq["cooldown"] = DRACULA_APPEARANCE_GAP
 
         def _process_clicks(self):
             clicks = window.popGardenClicks()
@@ -973,9 +995,8 @@
             for pt in clicks:
                 cx, cy = float(pt[0]), float(pt[1])
                 if cy < 0.62:
-                    # V7: moon click -> Dracula only; elsewhere -> star + constellation
                     if abs(cx - 0.77) < 0.08 and abs(cy - 0.20) < 0.08:
-                        self._trigger_dracula(cx, cy)
+                        self._trigger_dracula()
                     else:
                         self.spawn_shooting_star(cx, cy)
                         self.register_v4_sky_click(cx, cy)
@@ -983,87 +1004,173 @@
                     self.spawn_ripple(cx, cy, golden=True)
 
         # ========================================================================
-        # V7: CONTINUOUS SCULPTURAL DRACULA FIELD
-        # u in [-1, 1] horizontal, v in [0, 1] vertical (0=hair top, 1=cloak hem)
-        # Materials: H=hair, F=face, E=crimson eye, L=cravat, R=blood-red silk,
-        #            C=velvet cloak, W=moonlit silver rim
+        # V9: CONTINUOUS SCULPTURAL DRACULA FIELD (bloodier + darker + scarier)
+        # u in [-1, 1] horizontal (facing right toward moon at u=+1)
+        # v in [0, 1] vertical (0=head top, 1=cloak hem)
+        # Materials:
+        #   H=hair  F=face  E=eye  M=mouth  T=fang  B=blood drip
+        #   L=cravat  R=red silk  C=cloak  W=moonlit rim
+        #   P=pale hand  K=claw  S=smoke wisp
         # ========================================================================
         def _sample_dracula_pixel(self, u, v, t):
-            # Wind ripple across lower cape
-            wind = math.sin(t * 2.5 - v * 6.5) * (v ** 1.4) * 0.11
+            wind = math.sin(t * 2.2 - v * 5.5 + u * 2.5) * 0.04 * (v ** 1.3)
             uw = u - wind
 
-            # 1. HEAD & SWEPT-BACK HAIR (v: 0.03 to 0.21)
-            hu = (u - 0.04) / 0.145
-            hv = (v - 0.12) / 0.09
-            if hu * hu + hv * hv <= 1.05:
-                profile_edge = (
-                    0.85
-                    + 0.18 * math.exp(-((v - 0.125) / 0.022) ** 2)
-                    - 0.12 * max(0.0, (v - 0.15) / 0.06)
-                )
-                if hu <= profile_edge:
-                    if v < 0.085 or (hu < -0.15 and v < 0.16):
-                        rim = 1.0 if hu > 0.45 or v < 0.048 else 0.5
-                        return ("H", rim)
-                    if 0.098 <= v <= 0.114 and 0.22 <= hu <= 0.46:
-                        return ("E", 1.0)
-                    face_shade = 0.45 + 0.55 * max(0.0, min(1.0, (hu + 0.4) / 1.2))
-                    if 0.145 <= v <= 0.162 and -0.1 <= hu <= 0.45:
-                        face_shade *= 0.55
-                    return ("F", face_shade)
+            # ===== 1. HEAD & WILD SWEPT-BACK HAIR =====
+            hcx = 0.05
+            hcy = 0.115
+            h_hw = 0.155
+            h_hh = 0.10
+            hu = (u - hcx) / h_hw
+            hv = (v - hcy) / h_hh
+            if hu * hu + hv * hv <= 1.08:
+                profile_r = 0.72
+                profile_r += 0.26 * math.exp(-((v - 0.130) / 0.016) ** 2)
+                profile_r += 0.14 * math.exp(-((v - 0.094) / 0.014) ** 2)
+                profile_r += 0.06 * math.exp(-((v - 0.148) / 0.010) ** 2)
+                profile_r -= 0.04 * math.exp(-((v - 0.157) / 0.007) ** 2)
+                profile_r += 0.10 * math.exp(-((v - 0.176) / 0.013) ** 2)
+                if hu <= profile_r:
+                    is_hair = (v < 0.065) or (hu < -0.38)
+                    if v < 0.088 and abs(u - hcx - 0.01) < 0.025:
+                        is_hair = True
+                    if is_hair:
+                        strand = math.sin(hu * 28 + v * 45 + t * 0.8)
+                        rim = 1.0 if hu > 0.50 or v < 0.042 else (0.55 + 0.25 * strand)
+                        return ("H", max(0.3, min(1.0, rim)))
 
-            # 2. HIGH UPTURNED VICTORIAN COLLAR (v: 0.145 to 0.295)
-            if 0.145 <= v <= 0.295:
-                collar_t = (v - 0.145) / 0.15
-                left_outer = -0.16 - 0.26 * (1.0 - collar_t * 0.65)
-                left_inner = -0.05 - 0.06 * (1.0 - collar_t)
-                if left_outer <= u <= left_inner:
-                    if u - left_outer < 0.035:
+                    # Deep sunken eye socket with crimson eye inside
+                    if 0.085 <= v <= 0.125 and 0.20 <= hu <= 0.68:
+                        if 0.102 <= v <= 0.116 and 0.34 <= hu <= 0.56:
+                            return ("E", 1.0)
+                        socket_d = math.hypot((hu - 0.45) / 0.22, (v - 0.109) / 0.022)
+                        if socket_d <= 1.5:
+                            return ("F", 0.15)
+
+                    # Fangs (two sharp ivory points)
+                    if 0.150 <= v <= 0.163 and 0.60 <= hu <= 0.76:
+                        if abs(hu - 0.65) < 0.025 or abs(hu - 0.73) < 0.020:
+                            return ("T", 1.0)
+                        return ("M", 0.72)
+
+                    # Blood drips from mouth corner
+                    if 0.158 <= v <= 0.205 and 0.60 <= hu <= 0.72:
+                        drip_phase = math.sin(v * 80 - t * 1.2 + hu * 30) * 0.5 + 0.5
+                        if drip_phase > 0.35:
+                            return ("B", 0.85)
+                        return ("M", 0.65)
+
+                    # Cheekbone shadow (hollow gaunt)
+                    if 0.125 <= v <= 0.148 and 0.20 <= hu <= 0.70:
+                        shade = 0.35 + 0.40 * max(0.0, min(1.0, (hu + 0.4) / 1.2))
+                        return ("F", shade * 0.62)
+
+                    # Jaw shadow
+                    if v > 0.168:
+                        shade = 0.25 + 0.35 * max(0.0, min(1.0, (hu + 0.2) / 1.2))
+                        return ("F", shade)
+
+                    # Ghostly pale face
+                    shade = 0.42 + 0.58 * max(0.0, min(1.0, (hu + 0.35) / 1.15))
+                    return ("F", shade)
+
+            # ===== 2. HIGH DRAMATIC VICTORIAN COLLAR =====
+            if 0.170 <= v <= 0.335:
+                collar_t = (v - 0.170) / 0.165
+                collar_half = 0.14 + (0.36 - 0.14) * (1 - collar_t)
+                if -collar_half <= uw <= -0.045:
+                    if (uw - (-collar_half)) < 0.044:
                         return ("W", 0.95)
-                    return ("R", 0.65 + 0.35 * collar_t)
-
-                right_inner = 0.09 + 0.04 * (1.0 - collar_t)
-                right_outer = 0.19 + 0.22 * (1.0 - collar_t * 0.65)
-                if right_inner <= u <= right_outer:
-                    if right_outer - u < 0.038:
+                    fold = 0.65 + 0.30 * collar_t + 0.10 * math.sin(uw * 50 + t * 0.6)
+                    return ("R", max(0.35, min(0.95, fold)))
+                if 0.045 <= uw <= collar_half:
+                    if (collar_half - uw) < 0.044:
                         return ("W", 1.0)
-                    return ("R", 0.75 + 0.25 * collar_t)
-
-                if -0.04 <= u <= 0.08 and 0.20 <= v <= 0.29:
+                    fold = 0.70 + 0.25 * collar_t + 0.10 * math.sin(uw * 50 + t * 0.6)
+                    return ("R", max(0.35, min(0.95, fold)))
+                if -0.045 <= uw <= 0.055 and 0.21 <= v <= 0.30:
                     return ("L", 0.88)
 
-            # 3. BILLOWING GOTHIC CLOAK (v: 0.22 to 1.0)
-            if 0.22 <= v <= 1.0:
-                body_t = (v - 0.22) / 0.78
-                left_edge = (
-                    -(0.24 + 0.64 * (body_t ** 0.78))
-                    + math.sin(v * 9.0 + t * 2.1) * 0.04 * body_t
-                )
-                right_edge = (
-                    (0.20 + 0.46 * (body_t ** 0.85))
-                    + math.cos(v * 8.0 - t * 1.9) * 0.035 * body_t
-                )
-
-                hem_cut = 1.0 - 0.08 * (0.5 + 0.5 * math.sin(uw * 26.0 + t * 2.0))
-                if v <= hem_cut and left_edge <= uw <= right_edge:
-                    if right_edge - uw < 0.036:
-                        return ("W", 0.96)
-                    if uw - left_edge < 0.025 and body_t < 0.45:
-                        return ("W", 0.72)
-
-                    red_fold_left = left_edge + 0.03 + 0.14 * math.sin(body_t * math.pi)
-                    if uw <= red_fold_left and body_t < 0.86:
-                        fold_shade = 0.6 + 0.4 * math.sin(uw * 35.0 + v * 12.0)
-                        return ("R", fold_shade)
-
-                    drape_wave = math.sin(uw * 24.0 - body_t * 3.5 + math.sin(v * 5.0))
-                    if drape_wave > 0.42:
-                        return ("C", 0.85)
-                    elif drape_wave < -0.45:
-                        return ("C", 0.28)
+            # ===== 3. OUTSTRETCHED CLAWED HAND =====
+            if 0.14 <= uw <= 0.52:
+                t_arm = (uw - 0.14) / 0.38
+                arm_v_center = 0.34 - t_arm * 0.05
+                arm_half = 0.050 - t_arm * 0.026
+                if abs(v - arm_v_center) <= arm_half:
+                    if uw >= 0.44:
+                        if uw > 0.51:
+                            return (None, 0.0)
+                        if uw < 0.47:
+                            return ("P", 0.90)
+                        v_norm = (v - arm_v_center) / (arm_half * 0.85)
+                        if abs(v_norm) <= 1.05:
+                            finger = math.sin(v_norm * math.pi * 3.5 + t * 0.5)
+                            if finger > -0.4:
+                                if uw > 0.50:
+                                    return ("K", 1.0)
+                                return ("P", 0.85)
+                        return (None, 0.0)
                     else:
+                        fold = math.sin(uw * 45 + v * 25 + t * 1.5)
+                        if fold > 0.35:
+                            return ("C", 0.88)
+                        elif fold < -0.35:
+                            return ("C", 0.28)
+                        if v < arm_v_center:
+                            return ("W", 0.72)
                         return ("C", 0.55)
+
+            # ===== 4. BROAD MENACING SHOULDERS =====
+            if 0.28 <= v <= 0.39:
+                shoulder_t = (v - 0.28) / 0.11
+                shoulder_half = 0.32 + 0.26 * shoulder_t
+                if -shoulder_half <= uw <= -0.065:
+                    if (uw - (-shoulder_half)) < 0.038:
+                        return ("W", 0.85)
+                    tatter = math.sin(uw * 60 + v * 40) * 0.5 + 0.5
+                    if tatter < 0.35 and shoulder_t < 0.3:
+                        return (None, 0.0)
+                    return ("C", 0.65)
+                if 0.065 <= uw <= shoulder_half:
+                    if (shoulder_half - uw) < 0.038:
+                        return ("W", 0.95)
+                    return ("C", 0.70)
+
+            # ===== 5. WIDE WIND-SWEPT TATTERED CLOAK =====
+            if 0.34 <= v <= 1.0:
+                body_t = (v - 0.34) / 0.66
+                wind_l = math.sin(t * 2.4 - v * 4.5) * 0.07 * body_t
+                wind_r = math.cos(t * 2.1 - v * 4.2) * 0.06 * body_t
+                left_edge = -(0.34 + 0.58 * (body_t ** 0.72)) + wind_l
+                right_edge = (0.32 + 0.48 * (body_t ** 0.82)) + wind_r
+                if left_edge <= uw <= right_edge:
+                    if v > 0.70:
+                        hem_t = (v - 0.70) / 0.30
+                        turb = (
+                            math.sin(uw * 28 + t * 2.4) * math.cos(uw * 13 - t * 1.5) * 0.55
+                            + math.sin(uw * 47 + t * 3.1) * 0.30
+                            + math.cos(uw * 19 + t * 1.9) * 0.15
+                        )
+                        erosion_thresh = hem_t * 0.95
+                        if turb < erosion_thresh:
+                            return (None, 0.0)
+                        if hem_t > 0.38:
+                            return ("S", 0.50 + 0.30 * (1 - hem_t))
+                    if (right_edge - uw) < 0.040:
+                        return ("W", 0.96)
+                    if (uw - left_edge) < 0.030 and body_t < 0.45:
+                        return ("W", 0.72)
+                    red_fold_left = left_edge + 0.02 + 0.18 * math.sin(body_t * math.pi)
+                    if uw <= red_fold_left and body_t < 0.88:
+                        fold_shade = 0.55 + 0.40 * math.sin(uw * 35 + v * 12 + t * 0.8)
+                        return ("R", max(0.35, min(0.95, fold_shade)))
+                    drape_wave = math.sin(uw * 22 - body_t * 3.2 + math.sin(v * 5.0) + t * 1.2)
+                    if drape_wave > 0.45:
+                        return ("C", 0.85)
+                    elif drape_wave < -0.40:
+                        return ("C", 0.22)
+                    else:
+                        return ("C", 0.52)
 
             return (None, 0.0)
 
@@ -1442,8 +1549,12 @@
                                        int(max(0, min(255, alpha_l * 255))))
 
         # ========================================================================
-        # V7: BRAILLE-SCULPTED DRACULA METAMORPHOSIS
-        # Bat -> Crimson Vortex -> High-Res Braille Dracula -> Cloud Dissolve
+        # V9: PHOTOREALISTIC BRAILLE-SCULPTED DRACULA METAMORPHOSIS
+        # 4-stage supernatural dark-fantasy sequence
+        #   Stage 1 (0.0–4.8s):  Articulated moonlit bat gliding in
+        #   Stage 2 (4.0–8.2s):  Shadow-swarm vortex + Dracula weaves into being
+        #   Stage 3 (8.2–14.5s): Full gothic Dracula silhouette + blood embers
+        #   Stage 4 (14.5–19.0s): Vanishes into night clouds + scattering bats
         # ========================================================================
         def _render_dracula_metamorphosis(self, t, dt):
             rows, cols = self.rows, self.cols
@@ -1452,17 +1563,17 @@
                 self.dracula_seq["cooldown"] -= dt
                 if self.dracula_seq["cooldown"] <= 0:
                     self._trigger_dracula(
-                        random.uniform(0.60, 0.75),
-                        random.uniform(0.22, 0.30)
+                        random.uniform(0.58, 0.68),
+                        random.uniform(0.24, 0.29)
                     )
                 return
 
             self.dracula_seq["timer"] += dt
             seq_t = self.dracula_seq["timer"]
 
-            if seq_t > 17.5:
+            if seq_t > 19.0:
                 self.dracula_seq["active"] = False
-                self.dracula_seq["cooldown"] = random.uniform(40.0, 65.0)
+                self.dracula_seq["cooldown"] = DRACULA_APPEARANCE_GAP
                 return
 
             move_factor = max(0.0, 1.0 - max(0.0, (seq_t - 4.2) / 2.2))
@@ -1474,9 +1585,9 @@
             cc = int(cx * cols)
             cr = int(cy * rows)
 
-            # --- STAGE 1: ARTICULATED GOTHIC BAT (0.0s - 5.2s) ---
-            if seq_t < 5.2:
-                bat_alpha = 1.0 if seq_t < 4.5 else max(0.0, 1.0 - (seq_t - 4.5) / 0.7)
+            # --- STAGE 1: ARTICULATED MOONLIT BAT (0.0s – 4.8s) ---
+            if seq_t < 4.8:
+                bat_alpha = 1.0 if seq_t < 4.0 else max(0.0, 1.0 - (seq_t - 4.0) / 0.8)
                 flap = math.sin(t * 9.5)
                 wing_y1 = -1 if flap > 0.25 else (0 if flap > -0.25 else 1)
                 wing_y2 = -2 if flap > 0.35 else (0 if flap > -0.2 else 2)
@@ -1487,9 +1598,9 @@
 
                 self._put_grid(cc - 1, cr - 1, ord('^'), 225, 215, 245, rim_a, glow=1)
                 self._put_grid(cc + 1, cr - 1, ord('^'), 225, 215, 245, rim_a, glow=1)
-                self._put_grid(cc - 1, cr, ord('·'), 255, 36, 62, eye_a, glow=2)
+                self._put_grid(cc - 1, cr, ord('·'), 255, 26, 48, eye_a, glow=2)
                 self._put_grid(cc, cr, ord('@'), 68, 56, 92, body_a)
-                self._put_grid(cc + 1, cr, ord('·'), 255, 36, 62, eye_a, glow=2)
+                self._put_grid(cc + 1, cr, ord('·'), 255, 26, 48, eye_a, glow=2)
                 self._put_grid(cc, cr + 1, ord('v'), 225, 215, 245, rim_a, glow=1)
 
                 for dx in range(2, 10):
@@ -1508,110 +1619,181 @@
                                    ord('#') if dx < 6 else ord('/'),
                                    68, 56, 92, body_a)
 
-            # --- STAGE 2: CRIMSON VORTEX TRANSFORMATION (4.4s - 7.4s) ---
-            if 4.4 <= seq_t <= 7.4:
-                v_env = math.sin(((seq_t - 4.4) / 3.0) * math.pi)
+            # --- STAGE 2: SUPERNATURAL SHADOW-SWARM & SMOKE VORTEX (4.0s – 8.2s) ---
+            if 4.0 <= seq_t <= 8.2:
+                v_env = math.sin(((seq_t - 4.0) / 4.2) * math.pi)
+
                 for vp in self.vortex_particles:
                     ang = vp["ang"] + t * vp["spd"]
-                    rad = vp["rad"] * (0.4 + 0.9 * v_env)
-                    vx = cx + math.cos(ang) * rad * 1.4
-                    vy = cy + vp["y_off"] * v_env + math.sin(ang) * rad * 0.5
+                    rad = vp["rad"] * (0.35 + 0.85 * v_env)
+                    vx = cx + math.cos(ang) * rad * 1.5
+                    vy = cy + vp["y_off"] * v_env + math.sin(ang) * rad * 0.7
                     if vp["is_red"]:
                         self._put_grid(int(vx * cols), int(vy * rows),
-                                       ord(vp["ch"]), 242, 32, 56,
+                                       ord(vp["ch"]), 245, 20, 42,
                                        int(240 * v_env), glow=2)
                     else:
                         self._put_grid(int(vx * cols), int(vy * rows),
-                                       ord(vp["ch"]), 225, 215, 245,
-                                       int(210 * v_env), glow=1)
+                                       ord(vp["ch"]), 155, 148, 195,
+                                       int(200 * v_env), glow=1)
 
-            # --- STAGE 3 & 4: BRAILLE DRACULA -> NIGHT CLOUDS (6.4s - 17.5s) ---
-            if seq_t >= 6.4:
-                if seq_t < 7.8:
-                    alpha = (seq_t - 6.4) / 1.4
-                    cloud_dissolve = 0.0
-                elif seq_t < 13.6:
+                for sb in self.vortex_bats:
+                    ang = sb["ang"] + t * sb["spd"]
+                    rad = sb["rad"] * (0.4 + 0.7 * v_env)
+                    bx = cx + math.cos(ang) * rad * 1.5
+                    by = cy + sb["y_off"] * v_env + math.sin(ang) * rad * 0.7
+                    bc = int(bx * cols)
+                    br = int(by * rows)
+                    flap_b = math.sin(t * 12 + sb["ang"] * 3)
+                    wing_ch = ord('w') if flap_b > 0.3 else (ord('^') if flap_b > -0.3 else ord('v'))
+                    alpha_b = int(220 * v_env)
+                    self._put_grid(bc - 1, br, wing_ch, 78, 66, 108, alpha_b, glow=1)
+                    self._put_grid(bc, br, ord('@'), 38, 28, 54, alpha_b)
+                    self._put_grid(bc + 1, br, wing_ch, 78, 66, 108, alpha_b, glow=1)
+
+            # --- STAGE 3: BLOOD EMBERS AROUND DRACULA (7.5s – 14.5s) ---
+            # Drawn BEFORE Braille Dracula so they're occluded by his silhouette
+            # (realistic: embers behind him). Visible in the gaps around him.
+            if 7.5 <= seq_t <= 14.5:
+                ember_env = math.sin(((seq_t - 7.5) / 7.0) * math.pi)
+                for k in range(14):
+                    ang = (k / 14.0) * 2 * math.pi + t * 0.5
+                    rad = 0.09 + 0.05 * math.sin(t * 1.5 + k * 1.7)
+                    ex = cx + math.cos(ang) * rad * 1.5
+                    ey = cy + 0.08 + math.sin(ang) * rad * 0.8 + 0.015 * math.sin(t * 2.2 + k)
+                    blink = math.sin(t * 2.5 + k * 2.3) * 0.5 + 0.5
+                    if blink > 0.4:
+                        self._put_grid(int(ex * cols), int(ey * rows),
+                                       ord('·'), 235, 25, 45,
+                                       int(220 * ember_env * blink), glow=2)
+
+            # --- STAGE 3 & 4: BRAILLE DRACULA + CLOUD DISSOLVE (4.0s onward) ---
+            if seq_t >= 4.0:
+                reveal_v = min(1.0, (seq_t - 4.0) / 4.2)
+
+                if seq_t < 14.5:
                     alpha = 1.0
                     cloud_dissolve = 0.0
                 else:
-                    cloud_dissolve = (seq_t - 13.6) / 3.9
+                    cloud_dissolve = min(1.0, (seq_t - 14.5) / 4.5)
                     alpha = max(0.0, 1.0 - cloud_dissolve)
 
-                # 34 char cols x 32 char rows = 68 x 128 Braille sub-pixel canvas
-                box_cols = 34
-                box_rows = 32
-                left_c = cc - box_cols // 2
-                top_r = cr - box_rows // 3
+                if alpha > 0.01 and reveal_v > 0.005:
+                    box_cols = 56
+                    box_rows = 42
+                    left_c = cc - box_cols // 2
+                    top_r = cr - box_rows // 3
 
-                for r_off in range(box_rows):
-                    drift_c = int(round(cloud_dissolve * math.sin(r_off * 0.75 + t * 1.6) * 12.0))
-                    drift_r = -int(round(cloud_dissolve * 3.2))
-                    for c_off in range(box_cols):
-                        mask = 0
-                        dominant_mat = None
-                        total_shade = 0.0
-                        hits = 0
+                    for r_off in range(box_rows):
+                        drift_c = int(round(cloud_dissolve * math.sin(r_off * 0.75 + t * 1.6) * 14.0))
+                        drift_r = -int(round(cloud_dissolve * 3.5))
+                        for c_off in range(box_cols):
+                            mask = 0
+                            mat_counts = {}
+                            total_shade = 0.0
+                            hits = 0
 
-                        for sx, sy, bit in _BRAILLE_BITS:
-                            u = ((c_off + (sx + 0.5) * 0.5) / box_cols) * 2.0 - 1.0
-                            v = (r_off + (sy + 0.5) * 0.25) / box_rows
-                            mat, shade = self._sample_dracula_pixel(u, v, t)
-                            if mat is not None:
-                                mask |= bit
-                                total_shade += shade
-                                hits += 1
-                                # Priority: E > W > F > L > R > H > C
-                                if dominant_mat is None or mat in ("E", "W", "F", "L", "R"):
-                                    if dominant_mat != "E":
-                                        dominant_mat = mat
+                            for sx, sy, bit in _BRAILLE_BITS:
+                                u = ((c_off + (sx + 0.5) * 0.5) / box_cols) * 2.0 - 1.0
+                                v = (r_off + (sy + 0.5) * 0.25) / box_rows
+                                if v > reveal_v:
+                                    continue
+                                mat, shade = self._sample_dracula_pixel(u, v, t)
+                                if mat is not None:
+                                    mask |= bit
+                                    mat_counts[mat] = mat_counts.get(mat, 0) + 1
+                                    total_shade += shade
+                                    hits += 1
 
-                        if mask == 0:
-                            continue
+                            if mask == 0:
+                                continue
 
-                        avg_shade = total_shade / max(1, hits)
-                        draw_c = left_c + c_off + drift_c
-                        draw_r = top_r + r_off + drift_r
+                            avg_shade = total_shade / max(1, hits)
+                            draw_c = left_c + c_off + drift_c
+                            draw_r = top_r + r_off + drift_r
 
-                        if cloud_dissolve > 0.30:
-                            ch = '~' if (c_off + r_off) % 2 == 0 else ('=' if cloud_dissolve < 0.65 else ':')
-                            self._put_grid(draw_c, draw_r, ord(ch),
-                                           160, 175, 218,
-                                           int(alpha * 0.80 * 255), glow=1)
-                        else:
-                            brail_ord = 0x2800 + mask
-                            if dominant_mat == "E":
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               255, 38, 64,
-                                               int(alpha * 255), glow=2)
-                            elif dominant_mat == "F":
-                                lum = int(185 + 65 * avg_shade)
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               lum, max(0, lum - 10), min(255, lum + 12),
-                                               int(0.96 * alpha * 255), glow=1)
-                            elif dominant_mat == "L":
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               242, 236, 248,
-                                               int(0.94 * alpha * 255), glow=1)
-                            elif dominant_mat == "W":
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               222, 218, 248,
-                                               int(0.95 * alpha * 255), glow=1)
-                            elif dominant_mat == "R":
-                                r_val = int(165 + 75 * avg_shade)
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               r_val, 16, 40,
-                                               int(0.96 * alpha * 255), glow=2)
-                            elif dominant_mat == "H":
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               96, 86, 126,
-                                               int(0.95 * alpha * 255))
+                            total_hits = sum(mat_counts.values())
+                            smoke_hits = mat_counts.get("S", 0)
+
+                            if cloud_dissolve > 0.30 or smoke_hits > total_hits * 0.5:
+                                if cloud_dissolve > 0.65:
+                                    ch = ':'
+                                elif cloud_dissolve > 0.30:
+                                    ch = '='
+                                else:
+                                    ch = '~' if (c_off + r_off) % 2 == 0 else ':'
+                                smoke_alpha = alpha if cloud_dissolve > 0.30 else (0.55 + 0.30 * (1 - reveal_v))
+                                self._put_grid(draw_c, draw_r, ord(ch),
+                                               145, 143, 185,
+                                               int(smoke_alpha * 215), glow=1)
                             else:
-                                base_r = int(52 + 44 * avg_shade)
-                                base_g = int(44 + 38 * avg_shade)
-                                base_b = int(76 + 56 * avg_shade)
-                                self._put_grid(draw_c, draw_r, brail_ord,
-                                               base_r, base_g, base_b,
-                                               int(0.95 * alpha * 255))
+                                brail_ord = 0x2800 + mask
+                                priority = ["E", "K", "T", "W", "P", "B", "F", "L", "R", "M", "H", "C"]
+                                dominant = None
+                                for p in priority:
+                                    if p in mat_counts:
+                                        dominant = p
+                                        break
+
+                                if dominant == "E":
+                                    # Intense blood-crimson eye
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   255, 22, 48,
+                                                   int(alpha * 255), glow=2)
+                                elif dominant == "K":
+                                    # Claw — bone white
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   250, 245, 235,
+                                                   int(0.96 * alpha * 255), glow=1)
+                                elif dominant == "T":
+                                    # Fang — ivory
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   245, 240, 225,
+                                                   int(0.96 * alpha * 255), glow=1)
+                                elif dominant == "B":
+                                    # Blood drip — deep crimson
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   185, 10, 28,
+                                                   int(0.96 * alpha * 255), glow=2)
+                                elif dominant == "F":
+                                    # Ghostly pale face
+                                    lum = int(180 + 60 * avg_shade)
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   lum, max(0, lum - 12), min(255, lum + 8),
+                                                   int(0.96 * alpha * 255), glow=1)
+                                elif dominant == "L":
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   242, 236, 248,
+                                                   int(0.94 * alpha * 255), glow=1)
+                                elif dominant == "W":
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   222, 218, 248,
+                                                   int(0.95 * alpha * 255), glow=1)
+                                elif dominant == "R":
+                                    r_val = int(175 + 65 * avg_shade)
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   min(255, r_val), 12, 32,
+                                                   int(0.96 * alpha * 255), glow=2)
+                                elif dominant == "P":
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   235, 228, 245,
+                                                   int(0.92 * alpha * 255), glow=1)
+                                elif dominant == "M":
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   145, 60, 80,
+                                                   int(0.85 * alpha * 255))
+                                elif dominant == "H":
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   80, 70, 115,
+                                                   int(0.95 * alpha * 255))
+                                else:
+                                    # Velvet cloak — much darker now
+                                    base_r = int(28 + 32 * avg_shade)
+                                    base_g = int(22 + 28 * avg_shade)
+                                    base_b = int(48 + 40 * avg_shade)
+                                    self._put_grid(draw_c, draw_r, brail_ord,
+                                                   base_r, base_g, base_b,
+                                                   int(0.96 * alpha * 255))
 
         def step_and_render(self):
             now = time.perf_counter()
@@ -1912,7 +2094,7 @@
             # 8. V4 LIVING WORLD
             self._render_v4_living_world(t, dt)
 
-            # 9. V7 BRAILLE DRACULA METAMORPHOSIS
+            # 9. V9 BRAILLE DRACULA METAMORPHOSIS
             self._render_dracula_metamorphosis(t, dt)
 
             cycle = (t / 1200.0) * 2 * math.pi
