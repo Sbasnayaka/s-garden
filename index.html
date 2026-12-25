@@ -318,6 +318,7 @@
         }
       });
 
+      // V11: Dracula, swans and the pond are pure micro-ASCII (no vector strokes).
       window.renderAsciiFrame = (
         rows, cols,
         charCodes, rArr, gArr, bArr, aArr, glowArr,
@@ -346,12 +347,12 @@
           ctx.fillRect(0, 0, w, h * 0.85);
         }
 
-        const pondRefGrad = ctx.createLinearGradient(0, h * 0.67, 0, h * 0.80);
-        pondRefGrad.addColorStop(0.0, 'rgba(190, 18, 35, 0.22)');
-        pondRefGrad.addColorStop(0.45, 'rgba(140, 12, 26, 0.10)');
-        pondRefGrad.addColorStop(1.0, 'rgba(10, 15, 25, 0)');
+        const pondRefGrad = ctx.createLinearGradient(0, h * 0.65, 0, h * 0.85);
+        pondRefGrad.addColorStop(0.0, 'rgba(22, 44, 70, 0.34)');
+        pondRefGrad.addColorStop(0.55, 'rgba(12, 26, 44, 0.30)');
+        pondRefGrad.addColorStop(1.0, 'rgba(90, 12, 28, 0.14)');
         ctx.fillStyle = pondRefGrad;
-        ctx.fillRect(w * 0.30, h * 0.67, w * 0.68, h * 0.14);
+        ctx.fillRect(w * 0.015, h * 0.65, w * 0.97, h * 0.20);
 
         const mx = moonXNorm * w, my = moonYNorm * h;
         const moonHaloR = Math.min(w, h) * 0.25;
@@ -378,6 +379,7 @@
         glowCtx.font = fontStr; glowCtx.textBaseline = 'top'; glowCtx.textAlign = 'left';
 
         let lastColor = '', lastGlowColor = '', hasGlow = false;
+        const fireflyGlows = [];
         const offsetX = Math.max(0, (w - cols * cw) * 0.5);
         const offsetY = Math.max(0, (h - rows * ch) * 0.5);
 
@@ -403,7 +405,9 @@
             if (gl > 0) {
               hasGlow = true;
               let gCol;
+              if (gl === 4) fireflyGlows.push(xPos + cw * 0.5, yPos + ch * 0.5, alpha / 255);
               if (gl === 1) gCol = 'rgba(252,234,187,0.85)';
+              else if (gl === 4) gCol = 'rgba(255,226,120,0.95)';
               else if (gl === 2) gCol = 'rgba(220,20,44,0.88)';
               else gCol = 'rgba(255,210,90,0.92)';
               if (gCol !== lastGlowColor) { glowCtx.fillStyle = gCol; lastGlowColor = gCol; }
@@ -415,6 +419,7 @@
         lilyCtx.clearRect(0, 0, w, h);
         lilyCtx.lineCap = 'round'; lilyCtx.lineJoin = 'round';
 
+        // ─── Lily stems (unchanged) ───
         for (let i = 0; i < stemData.length; i += 8) {
           const x0 = stemData[i] * w, y0 = stemData[i + 1] * h;
           const cx = stemData[i + 2] * w, cy = stemData[i + 3] * h;
@@ -436,6 +441,7 @@
           lilyCtx.stroke();
         }
 
+        // ─── Stamens (unchanged) ───
         for (let i = 0; i < stamenData.length; i += 8) {
           const x0 = stamenData[i] * w, y0 = stamenData[i + 1] * h;
           const cx = stamenData[i + 2] * w, cy = stamenData[i + 3] * h;
@@ -457,6 +463,7 @@
           }
         }
 
+        // ─── Petals (unchanged) ───
         for (let i = 0; i < petalData.length; i += 11) {
           const x0 = petalData[i] * w, y0 = petalData[i + 1] * h;
           const c1x = petalData[i + 2] * w, c1y = petalData[i + 3] * h;
@@ -483,6 +490,22 @@
         }
 
         ctx.drawImage(lilyCanvas, 0, 0, w, h);
+
+        // V12: soft warm golden radial glow around each firefly core
+        if (fireflyGlows.length) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const fr = cw * 4.5;
+          for (let i = 0; i < fireflyGlows.length; i += 3) {
+            const gx = fireflyGlows[i], gy = fireflyGlows[i + 1], ga = fireflyGlows[i + 2];
+            const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, fr);
+            grad.addColorStop(0, `rgba(255, 210, 85, ${(0.38 * ga).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(255, 210, 85, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(gx - fr, gy - fr, fr * 2, fr * 2);
+          }
+          ctx.restore();
+        }
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -625,28 +648,68 @@
     C_SPACE = 32
     C_STAR_CHARS = np.array([ord('.'), ord('+'), ord('*'), ord('✦')], dtype=np.uint16)
 
-    # ============================================================================
-    # V9: DRACULA APPEARANCE TIMING — CHANGE THESE TO ADJUST SCHEDULE
-    # ============================================================================
-    # First auto-appearance after page load (seconds). Set to 0.0 for immediate.
-    DRACULA_FIRST_DELAY = 30.0
-    # Gap between auto-appearances (seconds). 1800 = 30 minutes.
-    #   900  = 15 min
-    #   1800 = 30 min  (current)
-    #   3600 = 60 min
-    DRACULA_APPEARANCE_GAP = 1800.0
+    # ═══════════════════════════════════════════════════════════════════
+    # V10 NEW: Dracula 60-second lifecycle constants
+    # ═══════════════════════════════════════════════════════════════════
+    DRACULA_FIRST_DELAY    = 5.0     # first auto-appearance after page load
+    DRACULA_REPEAT_PERIOD  = 75.0    # start-to-start period of auto-appearances
+    DRACULA_DURATION       = 30.0    # bat → smoke burst → Dracula → wisps
+    DRAC_SCALE             = 1.13    # design units → ~32 cols × 34 rows
+    SWAN_SCALE             = 1.6     # design units → ~28 cols × 16 rows
 
-    # ============================================================================
-    # V8: Braille 2x4 sub-pixel bitmask mapping (each char = 8 Braille dots)
-    # ============================================================================
-    _BRAILLE_BITS = (
-        (0, 0, 0x01), (0, 1, 0x02), (0, 2, 0x04), (0, 3, 0x40),
-        (1, 0, 0x08), (1, 1, 0x10), (1, 2, 0x20), (1, 3, 0x80),
-    )
+    # 19×7 articulated Gothic bat, 4-frame flap cycle (up, level, down, level).
+    # "L" stands in for a backslash so the art stays readable.
+    _BAT_UP = [
+        "^_               _^",
+        "L#L_    ^.^    _/#/",
+        " L##L_ (·v·) _/##/ ",
+        "  L###L_###_/###/  ",
+        "   L####/#L####/   ",
+        "    ^^^/   L^^^    ",
+        "         v         ",
+    ]
+    _BAT_MID = [
+        "                   ",
+        "        ^.^        ",
+        "_^_    (·v·)    _^_",
+        "L###L__/###L__/###/",
+        " L####/ ### L####/ ",
+        "  ^^^/  L#/  L^^^  ",
+        "         v         ",
+    ]
+    _BAT_DOWN = [
+        "                   ",
+        "        ^.^        ",
+        "  ____ (·v·) ____  ",
+        " /####L_###_/####L ",
+        "/#####/ ### L#####L",
+        "L_^_^/  L#/  L^_^_/",
+        "         v         ",
+    ]
+    BAT_FRAMES = [[ln.replace("L", "\\").ljust(19)[:19] for ln in fr]
+                  for fr in (_BAT_UP, _BAT_MID, _BAT_DOWN, _BAT_MID)]
 
-    # ============================================================================
-    # V3 SETUP: 4-Pine Grove + Solo Weeping Willow + Fireflies
-    # ============================================================================
+    # V11: micro-ASCII SDF helpers (local units: 1.0 = one row height)
+    CELL_ASPECT = 0.6                # one monospace column ≈ 0.6 row heights
+    SWAN_NECK_PTS = [(3.0, -2.2), (3.75, -3.8), (3.55, -5.4), (2.8, -6.6), (2.6, -7.7), (3.05, -8.55)]
+
+    def _sd_ellipse(x, y, cx, cy, a, b):
+        return (np.sqrt(((x - cx) / a) ** 2 + ((y - cy) / b) ** 2) - 1.0) * min(a, b)
+
+    def _sd_capsule(x, y, ax, ay, bx, by, ra, rb):
+        bax, bay = bx - ax, by - ay
+        h = np.clip(((x - ax) * bax + (y - ay) * bay) / (bax * bax + bay * bay), 0.0, 1.0)
+        dx = x - ax - bax * h
+        dy = y - ay - bay * h
+        return np.sqrt(dx * dx + dy * dy) - (ra + (rb - ra) * h)
+
+    def _smin(a, b, k):
+        h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+        return b * (1.0 - h) + a * h - k * h * (1.0 - h)
+
+    # ═══════════════════════════════════════════════════════════════════
+    # V3 SETUP: 4-Pine Grove + Solo Weeping Willow + Fireflies (unchanged)
+    # ═══════════════════════════════════════════════════════════════════
     _v3_rng = random.Random(42)
 
     FOREST_TREES = [
@@ -657,30 +720,52 @@
     ]
 
     WILLOW_CENTER_X = 0.088
-    WILLOW_STRANDS = []
-    for _i in range(74):
-        _t_span = (_i / 73.0) * 2 - 1
-        _bx = WILLOW_CENTER_X + _t_span * 0.088
-        _by = 0.37 + (_t_span * _t_span) * 0.045 + _v3_rng.uniform(-0.012, 0.012)
-        _length = _v3_rng.uniform(0.17, 0.265) * (1.0 - 0.22 * abs(_t_span))
-        _phase = _v3_rng.uniform(0, 2 * math.pi)
-        WILLOW_STRANDS.append((_bx, _by, _length, _phase, _t_span))
+    # V12: natural weeping willow — gnarled trunk splitting at y=0.44 into
+    # 7 arching limbs (tips at y 0.33–0.45), 96 asymmetric weeping fronds.
+    WILLOW_SPLIT = (WILLOW_CENTER_X, 0.44)
+    WILLOW_LIMBS = [  # (ctrl_x, ctrl_y, tip_x, tip_y)
+        (0.050, 0.405, 0.012, 0.425),
+        (0.058, 0.362, 0.034, 0.352),
+        (0.078, 0.346, 0.066, 0.332),
+        (0.100, 0.350, 0.112, 0.338),
+        (0.122, 0.372, 0.150, 0.364),
+        (0.140, 0.410, 0.176, 0.410),
+        (0.112, 0.432, 0.160, 0.450),
+    ]
 
+    def _qbez(p0, c, p1, u):
+        a = (1.0 - u) * (1.0 - u)
+        b = 2.0 * (1.0 - u) * u
+        cc_ = u * u
+        return (a * p0[0] + b * c[0] + cc_ * p1[0], a * p0[1] + b * c[1] + cc_ * p1[1])
+
+    WILLOW_FRONDS = []
+    for _i in range(96):
+        _cx, _cy, _tx, _ty = WILLOW_LIMBS[_i % len(WILLOW_LIMBS)]
+        _u = _v3_rng.uniform(0.30, 1.0)
+        _ax, _ay = _qbez(WILLOW_SPLIT, (_cx, _cy), (_tx, _ty), _u)
+        _ax += _v3_rng.uniform(-0.006, 0.006)
+        _ay += _v3_rng.uniform(-0.002, 0.010)
+        _len = min(0.28, max(0.12, _v3_rng.uniform(0.12, 0.28) * (0.80 + 0.30 * _u)))
+        _len = max(0.05, min(_len, 0.640 - _ay))
+        WILLOW_FRONDS.append((_ax, _ay, _len, _v3_rng.uniform(0, 2 * math.pi)))
+
+    # V12: 24 luminous golden fireflies (18 under the willow, 6 by the porch)
     WILLOW_FIREFLIES = []
-    for _i in range(22):
-        if _i < 15:
-            _fx = _v3_rng.uniform(0.025, 0.165)
-            _fy = _v3_rng.uniform(0.49, 0.645)
+    for _i in range(24):
+        if _i < 18:
+            _fx = _v3_rng.uniform(0.02, 0.18)
+            _fy = _v3_rng.uniform(0.46, 0.64)
         else:
-            _fx = _v3_rng.uniform(0.175, 0.275)
+            _fx = _v3_rng.uniform(0.19, 0.30)
             _fy = _v3_rng.uniform(0.57, 0.645)
         WILLOW_FIREFLIES.append({
             "bx": _fx, "by": _fy,
             "rx": _v3_rng.uniform(0.008, 0.022),
             "ry": _v3_rng.uniform(0.006, 0.016),
-            "spd": _v3_rng.uniform(0.45, 1.15),
+            "spd": _v3_rng.uniform(0.35, 0.95),
             "phase": _v3_rng.uniform(0, 2 * math.pi),
-            "char": _v3_rng.choice(["*", "·", "✦"]),
+            "char": _v3_rng.choice(["✦", "*", "·", "✦"]),
         })
 
     STAR_SPARKLES = []
@@ -697,11 +782,6 @@
                 "ch": random.choice(["✦", "*", "·", "+"]),
             })
 
-    # ============================================================================
-    # V9: DRACULA_ART has been removed.
-    # Dracula is sculpted continuously via _sample_dracula_pixel() + Braille.
-    # ============================================================================
-
     class MidnightGarden:
         def __init__(self, rows, cols):
             self.rng = np.random.default_rng(20261225)
@@ -714,7 +794,7 @@
             self.raindrops = []
             self.fireflies = []
 
-            # V4 LIVING WORLD STATE
+            # V4 LIVING WORLD STATE (unchanged)
             self.pointer_state = {"x": -1.0, "y": -1.0, "active": False}
             self.crow_state = {
                 "mode": "perched", "x": 0.242, "y": 0.556,
@@ -729,37 +809,22 @@
             self.meteor_burst_remaining = 0
             self.meteor_burst_tick = 0.0
 
-            # V9 BRAILLE DRACULA SEQUENCE STATE
-            # active=False means Dracula is not currently appearing; cooldown
-            # counts down to the next auto-appearance.
+            # V11: Dracula state (60s lifecycle, pure micro-ASCII)
             self.dracula_seq = {
                 "active": False,
                 "timer": 0.0,
                 "cooldown": DRACULA_FIRST_DELAY,
-                "x": 0.62,
-                "y": 0.25,
-                "vx": -0.008,
-                "vy": 0.001,
+                "x": 0.61,
+                "y": 0.31,
             }
-            self.vortex_particles = [
-                {
-                    "ang": random.uniform(0, 2 * math.pi),
-                    "rad": random.uniform(0.006, 0.045),
-                    "spd": random.uniform(3.5, 6.5),
-                    "y_off": random.uniform(-0.10, 0.10),
-                    "ch": random.choice(["~", "*", "❧", "·", ":"]),
-                    "is_red": random.random() > 0.35,
-                }
-                for _ in range(50)
-            ]
-            self.vortex_bats = [
-                {
-                    "ang": random.uniform(0, 2 * math.pi),
-                    "rad": random.uniform(0.035, 0.075),
-                    "spd": random.uniform(2.5, 4.5),
-                    "y_off": random.uniform(-0.06, 0.06),
-                }
-                for _ in range(11)
+            self.dracula_swarm_phase = random.uniform(0, 2 * math.pi)
+
+            # V11: two white swans on opposite sides, swimming in opposite phase
+            self.swans = [
+                {"x": 0.16, "y": 0.715, "x_min": 0.16, "x_max": 0.42,
+                 "dir": 1, "speed": 0.005, "phase": 0.0},
+                {"x": 0.82, "y": 0.755, "x_min": 0.56, "x_max": 0.82,
+                 "dir": -1, "speed": 0.005, "phase": math.pi},
             ]
 
             self.resize(rows, cols)
@@ -802,15 +867,33 @@
 
             self._build_moon()
             self._build_farmhouse()
+            self._build_willow_crown()
+            self._build_willow_geometry()
 
-            dx_p = (self.xn - 0.59) / 0.35
-            dy_p = (self.yn - 0.745) / 0.082
-            shore_wave = 0.045 * np.sin(self.xn * 17.0) + 0.025 * np.cos(self.xn * 31.0)
-            dist_p = dx_p * dx_p + dy_p * dy_p + shore_wave
-            self.pond_mask = (dist_p <= 1.0) & (self.yn >= 0.665) & (self.yn <= 0.835)
-            self.pond_bank = (dist_p > 0.94) & (dist_p <= 1.08) & (self.yn >= 0.655) & (self.yn <= 0.845)
+            # V11: wide midnight pond spanning y ≈ 0.65 – 0.85
+            shore_top = 0.655 + 0.004 * np.sin(self.xn * 23.0) + 0.003 * np.cos(self.xn * 41.0 + 0.6)
+            shore_bot = 0.845 + 0.005 * np.sin(self.xn * 19.0 + 1.3) + 0.003 * np.cos(self.xn * 37.0)
+            pu = (self.xn - 0.5) / 0.485
+            pv = (self.yn - 0.75) / 0.102
+            pond = (self.yn >= shore_top) & (self.yn <= shore_bot) & ((pu ** 6 + pv ** 6) <= 1.0)
+            pond &= ~self.house_mask
+            self.pond_mask = pond
+            grown = pond.copy()
+            grown[1:, :] |= pond[:-1, :]
+            grown[:-1, :] |= pond[1:, :]
+            grown[:, 1:] |= pond[:, :-1]
+            grown[:, :-1] |= pond[:, 1:]
+            self.pond_bank = grown & ~pond & ~self.house_mask
+            self.pond_depth = np.clip((self.yn - shore_top) / np.maximum(1e-3, shore_bot - shore_top), 0.0, 1.0)
 
             self._init_lilies()
+
+            # Per-column crimson weight for the spider-lily reflection band
+            col_xn = np.arange(self.cols, dtype=np.float32) / max(1, self.cols - 1)
+            lily_w = np.zeros(self.cols, dtype=np.float32)
+            for (lx, _by, _h, rad, _bend, _ph, tier) in self.fg_lilies:
+                lily_w = np.maximum(lily_w, np.exp(-((col_xn - lx) / (rad * 0.55)) ** 2) * (1.0 if tier == 3 else 0.8))
+            self.lily_refl_col = lily_w
 
         def _build_moon(self):
             moon_rad = 0.092
@@ -839,6 +922,38 @@
             self.moon_g = np.clip(207 + lum * 39, 0, 255).astype(np.uint8)
             self.moon_b = np.clip(184 + lum * 43, 0, 255).astype(np.uint8)
             self.moon_a = np.clip(limb * 255 + 45, 140, 255).astype(np.uint8)
+
+        def _build_willow_crown(self):
+            """Tiered, rounded foliage clumps along the arching limbs."""
+            best = np.full((self.rows, self.cols), 9.0, dtype=np.float32)
+            for (lcx, lcy, ltx, lty) in WILLOW_LIMBS:
+                for u in (0.55, 0.80, 1.0):
+                    px, py = _qbez(WILLOW_SPLIT, (lcx, lcy), (ltx, lty), u)
+                    rx = 0.010 + 0.005 * u
+                    ry = 0.013 + 0.006 * u
+                    dd = ((self.xn - px) / rx) ** 2 + ((self.yn - (py + 0.008)) / ry) ** 2
+                    best = np.minimum(best, dd)
+            noise = np.sin(self.xg * 1.7 + self.yg * 2.3) * np.cos(self.xg * 0.9 - self.yg * 1.3)
+            val = best + 0.40 * noise
+            crown = val < 1.0
+            depth = np.clip(1.0 - val, 0.0, 1.0)
+            up_free = crown & ~np.roll(crown, 1, axis=0)
+            right_free = crown & ~np.roll(crown, -1, axis=1)
+            moonward = self.xn > (WILLOW_CENTER_X - 0.02)
+            edge = (up_free | right_free) & moonward
+
+            xi = self.xg.astype(np.int32)
+            yi = self.yg.astype(np.int32)
+            inner = depth > 0.42
+            ch = np.where(inner, np.where((xi + yi) % 2 == 0, ord('@'), ord('#')),
+                          np.where((xi + 2 * yi) % 3 == 0, ord('~'), np.where((xi + yi) % 2 == 0, ord('%'), ord(':'))))
+            ch = np.where(edge, np.where(xi % 2 == 0, ord('*'), ord(':')), ch)
+            self.willow_crown = crown
+            self.willow_crown_ch = ch.astype(np.uint16)
+            self.willow_crown_r = np.where(edge, 175, np.where(inner, 28, 78)).astype(np.uint8)
+            self.willow_crown_g = np.where(edge, 235, np.where(inner, 62, 152)).astype(np.uint8)
+            self.willow_crown_b = np.where(edge, 210, np.where(inner, 52, 128)).astype(np.uint8)
+            self.willow_crown_a = np.where(edge, 235, np.where(inner, 235, 230)).astype(np.uint8)
 
         def _build_farmhouse(self):
             hx = 0.22
@@ -978,16 +1093,6 @@
                 if glow:
                     self.glow_arr[r, c] = glow
 
-        # V9: Trigger Dracula; resets the cooldown for after this appearance ends.
-        def _trigger_dracula(self, nx=0.62, ny=0.25):
-            self.dracula_seq["active"] = True
-            self.dracula_seq["timer"] = 0.0
-            self.dracula_seq["x"] = float(nx)
-            self.dracula_seq["y"] = float(ny)
-            self.dracula_seq["vx"] = -0.008
-            self.dracula_seq["vy"] = 0.001
-            self.dracula_seq["cooldown"] = DRACULA_APPEARANCE_GAP
-
         def _process_clicks(self):
             clicks = window.popGardenClicks()
             if not clicks:
@@ -1003,180 +1108,434 @@
                 elif 0.65 <= cy <= 0.86:
                     self.spawn_ripple(cx, cy, golden=True)
 
-        # ========================================================================
-        # V9: CONTINUOUS SCULPTURAL DRACULA FIELD (bloodier + darker + scarier)
-        # u in [-1, 1] horizontal (facing right toward moon at u=+1)
-        # v in [0, 1] vertical (0=head top, 1=cloak hem)
-        # Materials:
-        #   H=hair  F=face  E=eye  M=mouth  T=fang  B=blood drip
-        #   L=cravat  R=red silk  C=cloak  W=moonlit rim
-        #   P=pale hand  K=claw  S=smoke wisp
-        # ========================================================================
-        def _sample_dracula_pixel(self, u, v, t):
-            wind = math.sin(t * 2.2 - v * 5.5 + u * 2.5) * 0.04 * (v ** 1.3)
-            uw = u - wind
+        # ═══════════════════════════════════════════════════════════════
+        # V11: MICRO-ASCII SDF TOOLKIT
+        # Every figure is sculpted on the same character grid as the willow,
+        # pines, farmhouse and moon: a signed-distance field is evaluated on
+        # a small local window of cells, then depth + lighting pick a glyph
+        # from the density ramp. No vector strokes anywhere.
+        # Local units: 1.0 = one row height; one column = CELL_ASPECT rows.
+        # ═══════════════════════════════════════════════════════════════
+        def _local_grid(self, cc, rr, half_c, half_r):
+            dr = np.arange(-half_r, half_r + 1, dtype=np.int32)
+            dc = np.arange(-half_c, half_c + 1, dtype=np.int32)
+            DR, DC = np.meshgrid(dr, dc, indexing="ij")
+            GR = DR + rr
+            GC = DC + cc
+            inb = (GR >= 0) & (GR < self.rows) & (GC >= 0) & (GC < self.cols)
+            return DR.astype(np.float32), DC.astype(np.float32), GR, GC, inb
 
-            # ===== 1. HEAD & WILD SWEPT-BACK HAIR =====
-            hcx = 0.05
-            hcy = 0.115
-            h_hw = 0.155
-            h_hh = 0.10
-            hu = (u - hcx) / h_hw
-            hv = (v - hcy) / h_hh
-            if hu * hu + hv * hv <= 1.08:
-                profile_r = 0.72
-                profile_r += 0.26 * math.exp(-((v - 0.130) / 0.016) ** 2)
-                profile_r += 0.14 * math.exp(-((v - 0.094) / 0.014) ** 2)
-                profile_r += 0.06 * math.exp(-((v - 0.148) / 0.010) ** 2)
-                profile_r -= 0.04 * math.exp(-((v - 0.157) / 0.007) ** 2)
-                profile_r += 0.10 * math.exp(-((v - 0.176) / 0.013) ** 2)
-                if hu <= profile_r:
-                    is_hair = (v < 0.065) or (hu < -0.38)
-                    if v < 0.088 and abs(u - hcx - 0.01) < 0.025:
-                        is_hair = True
-                    if is_hair:
-                        strand = math.sin(hu * 28 + v * 45 + t * 0.8)
-                        rim = 1.0 if hu > 0.50 or v < 0.042 else (0.55 + 0.25 * strand)
-                        return ("H", max(0.3, min(1.0, rim)))
+        def _blit(self, GR, GC, mask, ch, r, g, b, a, glow=None):
+            """Write masked local-layer cells into the global grid."""
+            if not np.any(mask):
+                return
+            gr = GR[mask]
+            gc = GC[mask]
 
-                    # Deep sunken eye socket with crimson eye inside
-                    if 0.085 <= v <= 0.125 and 0.20 <= hu <= 0.68:
-                        if 0.102 <= v <= 0.116 and 0.34 <= hu <= 0.56:
-                            return ("E", 1.0)
-                        socket_d = math.hypot((hu - 0.45) / 0.22, (v - 0.109) / 0.022)
-                        if socket_d <= 1.5:
-                            return ("F", 0.15)
+            def sel(v):
+                if isinstance(v, np.ndarray) and v.shape == mask.shape:
+                    v = v[mask]
+                return np.asarray(np.clip(v, 0, 255)).astype(np.uint8)
 
-                    # Fangs (two sharp ivory points)
-                    if 0.150 <= v <= 0.163 and 0.60 <= hu <= 0.76:
-                        if abs(hu - 0.65) < 0.025 or abs(hu - 0.73) < 0.020:
-                            return ("T", 1.0)
-                        return ("M", 0.72)
+            self.char_codes[gr, gc] = ch[mask] if isinstance(ch, np.ndarray) else ch
+            self.r_arr[gr, gc] = sel(r)
+            self.g_arr[gr, gc] = sel(g)
+            self.b_arr[gr, gc] = sel(b)
+            self.a_arr[gr, gc] = sel(a)
+            if glow is not None:
+                self.glow_arr[gr, gc] = sel(glow)
 
-                    # Blood drips from mouth corner
-                    if 0.158 <= v <= 0.205 and 0.60 <= hu <= 0.72:
-                        drip_phase = math.sin(v * 80 - t * 1.2 + hu * 30) * 0.5 + 0.5
-                        if drip_phase > 0.35:
-                            return ("B", 0.85)
-                        return ("M", 0.65)
+        # ═══════════════════════════════════════════════════════════════
+        # V12: TWO LARGE WHITE SWANS (~28 cols × 16 rows, pure micro-ASCII SDF)
+        # ═══════════════════════════════════════════════════════════════
+        @staticmethod
+        def _swan_sdf(X, Y):
+            """Unscaled swan facing +X, waterline at Y=0 (above is negative).
+            Returns (sd_all, sd_body, sd_neckhead, sd_wing)."""
+            body = _sd_ellipse(X, Y, -0.3, -1.35, 4.4, 1.85)
+            tail = _sd_capsule(X, Y, -3.4, -1.9, -5.8, -3.6, 1.05, 0.10)   # upturned, pointed
+            wing = _sd_ellipse(X, Y, -1.0, -2.65, 3.3, 1.45)               # raised folded wing
+            sd_body = _smin(_smin(body, tail, 0.7), wing, 0.5)
+            sd_body = np.maximum(sd_body, Y - 0.25)                        # hull below water hidden
 
-                    # Cheekbone shadow (hollow gaunt)
-                    if 0.125 <= v <= 0.148 and 0.20 <= hu <= 0.70:
-                        shade = 0.35 + 0.40 * max(0.0, min(1.0, (hu + 0.4) / 1.2))
-                        return ("F", shade * 0.62)
+            pts = SWAN_NECK_PTS
+            sd_neck = None
+            n = len(pts) - 1
+            for i in range(n):
+                ra = 0.55 - 0.19 * (i / n)                                  # thick base → tapered
+                rb = 0.55 - 0.19 * ((i + 1) / n)
+                seg = _sd_capsule(X, Y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], ra, rb)
+                sd_neck = seg if sd_neck is None else np.minimum(sd_neck, seg)
+            head = _sd_ellipse(X, Y, 3.45, -8.75, 1.0, 0.78)
+            sd_nh = np.minimum(sd_neck, head)
+            sd_all = _smin(sd_body, sd_nh, 0.6)
+            return sd_all, sd_body, sd_nh, wing
 
-                    # Jaw shadow
-                    if v > 0.168:
-                        shade = 0.25 + 0.35 * max(0.0, min(1.0, (hu + 0.2) / 1.2))
-                        return ("F", shade)
+        def _render_swans(self, t, dt):
+            for swan in self.swans:
+                swan["x"] += swan["dir"] * swan["speed"] * dt
+                if swan["x"] > swan["x_max"]:
+                    swan["x"] = swan["x_max"]
+                    swan["dir"] = -1
+                elif swan["x"] < swan["x_min"]:
+                    swan["x"] = swan["x_min"]
+                    swan["dir"] = 1
+                self._draw_swan(swan, t)
 
-                    # Ghostly pale face
-                    shade = 0.42 + 0.58 * max(0.0, min(1.0, (hu + 0.35) / 1.15))
-                    return ("F", shade)
+        def _draw_swan(self, swan, t):
+            k = SWAN_SCALE
+            d = swan["dir"]
+            ph = swan["phase"]
+            sx = swan["x"]
+            sy = swan["y"] + math.sin(t * 1.8 + ph) * 0.0015
+            cc = int(round(sx * (self.cols - 1)))
+            rr = int(round(sy * (self.rows - 1)))
+            DR, DC, GR, GC, inb = self._local_grid(cc, rr, 36, 17)
+            X = DC * CELL_ASPECT * d          # mirrored so +X is always "forward"
+            Y = DR
+            Xu = X / k
+            Yu = Y / k
 
-            # ===== 2. HIGH DRAMATIC VICTORIAN COLLAR =====
-            if 0.170 <= v <= 0.335:
-                collar_t = (v - 0.170) / 0.165
-                collar_half = 0.14 + (0.36 - 0.14) * (1 - collar_t)
-                if -collar_half <= uw <= -0.045:
-                    if (uw - (-collar_half)) < 0.044:
-                        return ("W", 0.95)
-                    fold = 0.65 + 0.30 * collar_t + 0.10 * math.sin(uw * 50 + t * 0.6)
-                    return ("R", max(0.35, min(0.95, fold)))
-                if 0.045 <= uw <= collar_half:
-                    if (collar_half - uw) < 0.044:
-                        return ("W", 1.0)
-                    fold = 0.70 + 0.25 * collar_t + 0.10 * math.sin(uw * 50 + t * 0.6)
-                    return ("R", max(0.35, min(0.95, fold)))
-                if -0.045 <= uw <= 0.055 and 0.21 <= v <= 0.30:
-                    return ("L", 0.88)
+            sd_u, sdb_u, sdnh_u, sdw_u = self._swan_sdf(Xu, Yu)
+            sd_all = sd_u * k
+            depth = -sd_all
 
-            # ===== 3. OUTSTRETCHED CLAWED HAND =====
-            if 0.14 <= uw <= 0.52:
-                t_arm = (uw - 0.14) / 0.38
-                arm_v_center = 0.34 - t_arm * 0.05
-                arm_half = 0.050 - t_arm * 0.026
-                if abs(v - arm_v_center) <= arm_half:
-                    if uw >= 0.44:
-                        if uw > 0.51:
-                            return (None, 0.0)
-                        if uw < 0.47:
-                            return ("P", 0.90)
-                        v_norm = (v - arm_v_center) / (arm_half * 0.85)
-                        if abs(v_norm) <= 1.05:
-                            finger = math.sin(v_norm * math.pi * 3.5 + t * 0.5)
-                            if finger > -0.4:
-                                if uw > 0.50:
-                                    return ("K", 1.0)
-                                return ("P", 0.85)
-                        return (None, 0.0)
+            gy, gx = np.gradient(sd_all)
+            gx = gx / CELL_ASPECT
+            nlen = np.sqrt(gx * gx + gy * gy) + 1e-5
+            lambert = np.clip((gx * 0.70 - gy * 0.72) / nlen, 0.0, 1.0)
+            pond_here = self.pond_mask[np.clip(GR, 0, self.rows - 1), np.clip(GC, 0, self.cols - 1)]
+
+            # ── 1. Inverted rippled reflection ──
+            Ys = np.maximum(Y, 0.0)
+            wob = np.sin(Y * 1.6 + t * 2.5 + ph) * 1.1
+            sd_ref, _, _, _ = self._swan_sdf((X + wob) / k, -Ys * 1.08 / k)
+            ref_m = (inb & pond_here & (Y >= 2.0) & (Y <= 17.0) & (sd_ref * k < 0.2)
+                     & (np.sin(DC * 0.9 + t * 3.0 + Y * 1.7) > -0.6))
+            if np.any(ref_m):
+                fade = np.clip(1.0 - (Y - 2.0) / 15.5, 0.0, 1.0)
+                r_ch = np.where((DR.astype(np.int32) % 3) == 0, ord(':'),
+                                np.where(np.sin(DC * 1.3 + t * 2.0) > 0.0, ord('~'), ord('.')))
+                self._blit(GR, GC, ref_m, r_ch.astype(np.uint16), 220, 232, 250,
+                           0.34 * 255 * (0.45 + 0.55 * fade))
+
+            # ── 2. V-shaped trailing wake ──
+            back = -X - 5.9 * k
+            wake_d = np.abs(np.abs(Y - 0.8) - back * 0.30)
+            wake_m = inb & pond_here & (back > 0.0) & (back < 15.0) & (wake_d < 0.45) & (Y >= -4.0)
+            if np.any(wake_m):
+                shimmer = 0.6 + 0.4 * np.sin(back * 1.8 - t * 3.2 + ph)
+                w_a = 0.50 * 255 * np.clip(1.0 - back / 15.0, 0.0, 1.0) * shimmer
+                w_ch = np.where((DC.astype(np.int32) % 2) == 0, ord('~'), ord('-')).astype(np.uint16)
+                self._blit(GR, GC, wake_m, w_ch, 205, 220, 245, w_a)
+
+            # ── 3. Crisp silver waterline + bow wave where the chest parts the water ──
+            _, sdb_line, _, _ = self._swan_sdf(Xu, np.full(Xu.shape, -0.35, dtype=np.float32))
+            line_m = inb & (Y == 1.0) & (sdb_line * k < 0.9)
+            bow_x = X - 4.15 * k
+            bow_m = inb & ((Y == 0.0) | (Y == 1.0)) & (bow_x > -0.2) & (bow_x < 2.6 + Y)
+            wl_m = (line_m | bow_m) & pond_here
+            if np.any(wl_m):
+                wl_ch = np.where(((DC.astype(np.int32) + int(t * 4.0)) % 3) == 0, ord('-'), ord('~')).astype(np.uint16)
+                wl_a = np.where(bow_m & ~line_m, 0.75 * 255 * np.clip(1.0 - bow_x / 3.0, 0.2, 1.0), 0.92 * 255)
+                self._blit(GR, GC, wl_m, wl_ch, 228, 238, 252, wl_a, 1)
+
+            # ── 4. Plumage ──
+            body_m = inb & (sd_all < 0.25)
+            if np.any(body_m):
+                is_nh = sdnh_u <= sdb_u
+                is_wing = (sdw_u * k < 0.15) & ~is_nh & (Yu < -1.55)
+                wl = np.clip((Yu + 2.2) / 2.45, 0.0, 1.0)            # 0 back → 1 waterline
+                wl = np.where(is_nh | is_wing, 0.0, wl)
+                lum = 0.80 + 0.20 * lambert
+
+                # Base: bright body white → cool silver-blue hull
+                cr = (248 + (135 - 248) * wl) * lum
+                cg = (246 + (165 - 246) * wl) * lum
+                cb = (240 + (205 - 240) * wl) * (0.92 + 0.08 * lum)
+                ca = (0.96 + (0.85 - 0.96) * wl) * 255.0
+                # Neck + head: pearl-white
+                cr = np.where(is_nh, 255 * lum, cr)
+                cg = np.where(is_nh, 252 * lum, cg)
+                cb = np.where(is_nh, 245 * (0.94 + 0.06 * lum), cb)
+                ca = np.where(is_nh, 0.98 * 255.0, ca)
+                ca = ca * np.clip(0.60 + 0.40 * depth / 0.5, 0.0, 1.0)
+
+                # Layered folded-wing feathers: offset rows of @ # *
+                lp = Xu * 0.55 - Yu * 1.1
+                lf = lp - np.floor(lp)
+                wing_ch = np.where(lf > 0.55, ord('@'), np.where(lf > 0.2, ord('#'), ord('*')))
+                body_ch = np.where(wl > 0.72, ord('~'), np.where(lambert > 0.45, ord('@'), ord('#')))
+                neck_ch = np.where(depth > 0.55, ord('@'), ord('*'))
+                ch = np.where(is_nh, neck_ch, np.where(is_wing, wing_ch, body_ch))
+                ch = np.where(depth < 0.22, ord(':'), ch)
+                ch = np.where(depth < -0.05, ord('.'), ch).astype(np.uint16)
+                # Feather-layer shadow lines darken slightly
+                shade = np.where(is_wing & (lf < 0.2), 0.86, 1.0)
+                glow = np.where((lambert > 0.55) & (wl < 0.35) & (depth > 0.3), 1, 0).astype(np.uint8)
+                self._blit(GR, GC, body_m, ch, cr * shade, cg * shade, cb * shade, ca, glow)
+
+            # ── 5. Dark eye + 2-char orange beak ──
+            ec = cc + d * int(round(3.7 * k / CELL_ASPECT))
+            er = rr + int(round(-8.85 * k))
+            self._put_grid(ec, er, ord('·'), 26, 29, 46, 255)
+            b0 = cc + d * int(round(4.45 * k / CELL_ASPECT))
+            br = rr + int(round(-8.7 * k))
+            self._put_grid(b0, br, ord('-'), 255, 154, 60, 255)
+            self._put_grid(b0 + d, br, ord('>') if d > 0 else ord('<'), 255, 154, 60, 255)
+
+        # ═══════════════════════════════════════════════════════════════
+        # V12: BAT FROM THE MOON → SMOKE BURST → HIGH-CONTRAST DRACULA → WISPS
+        # ═══════════════════════════════════════════════════════════════
+        def _trigger_dracula(self, nx=0.61, ny=0.31):
+            self.dracula_seq["active"] = True
+            self.dracula_seq["timer"] = 0.0
+            self.dracula_seq["x"] = float(nx)
+            self.dracula_seq["y"] = float(ny)
+            self.dracula_seq["cooldown"] = DRACULA_REPEAT_PERIOD - DRACULA_DURATION
+
+        def _draw_moon_bat(self, bx, by, t):
+            """Articulated 19×7 Gothic bat, 4-frame flap."""
+            frame = BAT_FRAMES[int(t * 9.0) % 4]
+            c0 = int(round(bx * (self.cols - 1))) - 9
+            r0 = int(round(by * (self.rows - 1))) - 3
+            for dr, line in enumerate(frame):
+                for dc, chs in enumerate(line):
+                    if chs == ' ':
+                        continue
+                    if chs in '_^':
+                        self._put_grid(c0 + dc, r0 + dr, ord(chs), 235, 228, 252, 245, glow=1)
+                    elif chs == '#':
+                        self._put_grid(c0 + dc, r0 + dr, ord(chs), 56, 44, 86, 250)
+                    elif chs in '/\\()':
+                        self._put_grid(c0 + dc, r0 + dr, ord(chs), 104, 90, 150, 252)
+                    elif chs == '·':
+                        self._put_grid(c0 + dc, r0 + dr, ord(chs), 255, 36, 66, 255, glow=2)
                     else:
-                        fold = math.sin(uw * 45 + v * 25 + t * 1.5)
-                        if fold > 0.35:
-                            return ("C", 0.88)
-                        elif fold < -0.35:
-                            return ("C", 0.28)
-                        if v < arm_v_center:
-                            return ("W", 0.72)
-                        return ("C", 0.55)
+                        self._put_grid(c0 + dc, r0 + dr, ord(chs), 44, 34, 66, 250)
 
-            # ===== 4. BROAD MENACING SHOULDERS =====
-            if 0.28 <= v <= 0.39:
-                shoulder_t = (v - 0.28) / 0.11
-                shoulder_half = 0.32 + 0.26 * shoulder_t
-                if -shoulder_half <= uw <= -0.065:
-                    if (uw - (-shoulder_half)) < 0.038:
-                        return ("W", 0.85)
-                    tatter = math.sin(uw * 60 + v * 40) * 0.5 + 0.5
-                    if tatter < 0.35 and shoulder_t < 0.3:
-                        return (None, 0.0)
-                    return ("C", 0.65)
-                if 0.065 <= uw <= shoulder_half:
-                    if (shoulder_half - uw) < 0.038:
-                        return ("W", 0.95)
-                    return ("C", 0.70)
+        def _draw_dracula_burst(self, cx, cy, t, p):
+            """3.5–5.2s: obsidian-violet smoke + crimson embers condensing vertically."""
+            cc = int(round(cx * (self.cols - 1)))
+            rr = int(round(cy * (self.rows - 1)))
+            DR, DC, GR, GC, inb = self._local_grid(cc, rr, 24, 21)
+            X = DC * CELL_ASPECT
+            Y = DR
+            rx = 9.5 + (6.5 - 9.5) * p
+            ry = 3.5 + (17.5 - 3.5) * p
+            rad = np.sqrt((X / rx) ** 2 + ((Y - 1.5 * p) / ry) ** 2)
+            ang = np.arctan2(Y, X)
+            dens = (1.0 - rad) + 0.35 * np.sin(ang * 4.0 + rad * 7.0 - t * 7.0) + 0.15 * np.sin(X * 1.3 - Y * 0.9 + t * 3.0)
+            bloom = min(1.0, p * 4.0 + 0.15)
+            m = inb & (dens > 0.05) & (rad < 1.3)
+            ch = np.where(dens > 0.6, ord('@'), np.where(dens > 0.3, ord('~'), ord(':'))).astype(np.uint16)
+            cr = np.where(dens > 0.6, 112, np.where(dens > 0.3, 90, 72))
+            cg = np.where(dens > 0.6, 92, np.where(dens > 0.3, 74, 60))
+            cb = np.where(dens > 0.6, 156, np.where(dens > 0.3, 130, 106))
+            self._blit(GR, GC, m, ch, cr, cg, cb, 255 * 0.92 * bloom * np.clip(dens * 2.2, 0.35, 1.0))
+            h = np.sin(DC * 12.9898 + DR * 78.233 + math.floor(t * 8.0) * 3.1) * 43758.5453
+            h = h - np.floor(h)
+            em = m & (h > 0.90)
+            self._blit(GR, GC, em, np.where(h > 0.965, ord('❧'), ord('*')).astype(np.uint16),
+                       255, 36, 66, 255 * bloom, 2)
 
-            # ===== 5. WIDE WIND-SWEPT TATTERED CLOAK =====
-            if 0.34 <= v <= 1.0:
-                body_t = (v - 0.34) / 0.66
-                wind_l = math.sin(t * 2.4 - v * 4.5) * 0.07 * body_t
-                wind_r = math.cos(t * 2.1 - v * 4.2) * 0.06 * body_t
-                left_edge = -(0.34 + 0.58 * (body_t ** 0.72)) + wind_l
-                right_edge = (0.32 + 0.48 * (body_t ** 0.82)) + wind_r
-                if left_edge <= uw <= right_edge:
-                    if v > 0.70:
-                        hem_t = (v - 0.70) / 0.30
-                        turb = (
-                            math.sin(uw * 28 + t * 2.4) * math.cos(uw * 13 - t * 1.5) * 0.55
-                            + math.sin(uw * 47 + t * 3.1) * 0.30
-                            + math.cos(uw * 19 + t * 1.9) * 0.15
-                        )
-                        erosion_thresh = hem_t * 0.95
-                        if turb < erosion_thresh:
-                            return (None, 0.0)
-                        if hem_t > 0.38:
-                            return ("S", 0.50 + 0.30 * (1 - hem_t))
-                    if (right_edge - uw) < 0.040:
-                        return ("W", 0.96)
-                    if (uw - left_edge) < 0.030 and body_t < 0.45:
-                        return ("W", 0.72)
-                    red_fold_left = left_edge + 0.02 + 0.18 * math.sin(body_t * math.pi)
-                    if uw <= red_fold_left and body_t < 0.88:
-                        fold_shade = 0.55 + 0.40 * math.sin(uw * 35 + v * 12 + t * 0.8)
-                        return ("R", max(0.35, min(0.95, fold_shade)))
-                    drape_wave = math.sin(uw * 22 - body_t * 3.2 + math.sin(v * 5.0) + t * 1.2)
-                    if drape_wave > 0.45:
-                        return ("C", 0.85)
-                    elif drape_wave < -0.40:
-                        return ("C", 0.22)
-                    else:
-                        return ("C", 0.52)
+        def _draw_dracula_figure(self, cx, cy, t, appear, dissolve):
+            """32 cols × 34 rows high-contrast Gothic Dracula, three-quarter view,
+            reaching toward the moon. Unscaled design units × DRAC_SCALE."""
+            k = DRAC_SCALE
+            cc = int(round(cx * (self.cols - 1)))
+            rr = int(round(cy * (self.rows - 1)))
+            DR, DC, GR, GC, inb = self._local_grid(cc, rr, 27, 22)
+            X = DC * CELL_ASPECT
+            Y = DR
+            Xu = X / k
+            Yu = Y / k
+            shape = X.shape
 
-            return (None, 0.0)
+            L_reg = np.zeros(shape, dtype=np.int8)
+            L_ch = np.full(shape, C_SPACE, dtype=np.uint16)
+            L_r = np.zeros(shape, dtype=np.float32)
+            L_g = np.zeros(shape, dtype=np.float32)
+            L_b = np.zeros(shape, dtype=np.float32)
+            L_a = np.zeros(shape, dtype=np.float32)
+            L_gl = np.zeros(shape, dtype=np.uint8)
 
-        # ========================================================================
-        # V3 TREES
-        # ========================================================================
+            def paint(m, reg, ch, r, g, b, a, gl=0):
+                L_reg[m] = reg
+                L_ch[m] = ch[m] if isinstance(ch, np.ndarray) else ch
+                L_r[m] = r[m] if isinstance(r, np.ndarray) else r
+                L_g[m] = g[m] if isinstance(g, np.ndarray) else g
+                L_b[m] = b[m] if isinstance(b, np.ndarray) else b
+                L_a[m] = a[m] if isinstance(a, np.ndarray) else a
+                L_gl[m] = gl
+
+            # ── Cloak (1) with sculpted vertical drapery + billowing hem ──
+            s = np.clip((Yu + 7.4) / 18.0, 0.0, 1.0)
+            center = -1.6 * (s ** 1.4) + 0.55 * np.sin(Yu * 0.32 - t * 0.9) * s
+            hw = 2.9 + 2.6 * (s ** 0.8) + 0.45 * np.sin(Yu * 0.55 - t * 1.3) * s
+            shoulder = np.sqrt(np.clip(1.0 - ((-5.6 - Yu) / 2.0) ** 2, 0.0, 1.0))
+            hw = np.where(Yu < -5.6, hw * shoulder, hw)
+            hem_y = 10.3 + 1.1 * np.sin(Xu * 0.8 + t * 1.1) + 0.6 * np.sin(Xu * 2.1 - t * 0.7)
+            dx_c = Xu - center
+            hw_l = hw * (1.0 + 0.32 * s + 0.12 * np.sin(Yu * 0.7 - t * 1.6) * s)
+            hw_r = hw * (1.0 - 0.10 * s)
+            sd_cloak = np.maximum(np.where(dx_c < 0.0, -dx_c - hw_l, dx_c - hw_r), Yu - hem_y)
+            cloak_m = (sd_cloak < 0.0) & (Yu > -7.6)
+            u = np.where(dx_c < 0.0, dx_c / (hw_l + 1e-3), dx_c / (hw_r + 1e-3))
+            fold = np.sin(u * (2.6 + 4.6 * s) + 0.8 * np.sin(Yu * 0.35 - t * 1.1 + u) + 0.4)
+            light = np.clip(0.5 + 0.5 * u, 0.0, 1.0)
+            c_ch = np.where(fold > 0.40, ord('#'), np.where(fold > -0.25, ord('|'), ord(':')))
+            c_ch = np.where(hem_y - Yu < 1.2, ord('~'), c_ch).astype(np.uint16)
+            lift = np.where(fold > 0.40, 26.0, np.where(fold > -0.25, 8.0, -14.0)) + light * 20.0
+            paint(cloak_m, 1, c_ch, 72 + lift, 62 + lift, 102 + lift * 1.25, 0.94 * 255)
+
+            # Blood-red inner lining (2) revealed by the sweeping left cape fold
+            lin_m = cloak_m & (u < -0.58 + 0.10 * np.sin(Yu * 0.5 - t * 1.2)) & (s > 0.28) & (hem_y - Yu > 0.8)
+            paint(lin_m, 2, np.where(fold > 0.0, ord('&'), ord('%')).astype(np.uint16),
+                  215 * (0.82 + 0.18 * (fold > 0.0)), 20, 44, 0.95 * 255)
+
+            # Curling shadow smoke beneath the hem (9)
+            below = Yu - hem_y
+            smoke_n = (0.5 + 0.5 * np.sin(Xu * 1.7 + Yu * 0.9 - t * 1.6)
+                       * np.cos(Xu * 0.6 - Yu * 1.3 + t * 1.1))
+            smoke_fade = np.clip(1.0 - below / 4.5, 0.0, 1.0)
+            smoke_m = ((below > 0.0) & (below < 4.5) & (np.abs(dx_c) < hw * (1.0 + 0.1 * below))
+                       & (smoke_n * smoke_fade > 0.30))
+            paint(smoke_m, 9, np.where(smoke_n > 0.62, ord('~'), ord('.')).astype(np.uint16),
+                  108, 98, 140, 255 * 0.78 * smoke_fade)
+
+            # ── High Victorian collar (3) + blood-red silk (4) ──
+            back_wing = _sd_capsule(Xu, Yu, -1.5, -6.8, -3.4, -13.4, 1.25, 0.30)
+            front_wing = _sd_capsule(Xu, Yu, 2.1, -6.9, 3.9, -12.6, 1.15, 0.28)
+            back_in = _sd_capsule(Xu, Yu, -1.15, -7.0, -2.85, -12.7, 0.72, 0.10)
+            front_in = _sd_capsule(Xu, Yu, 1.75, -7.1, 3.35, -11.9, 0.64, 0.10)
+            collar_m = np.minimum(back_wing, front_wing) < 0.0
+            paint(collar_m, 3, np.where(Yu < -10.5, ord(':'), ord('#')).astype(np.uint16),
+                  86, 76, 120, 0.94 * 255)
+            silk_m = np.minimum(back_in, front_in) < 0.0
+            paint(silk_m, 4, np.where(np.sin(Yu * 1.7 + Xu) > 0.0, ord('&'), ord('%')).astype(np.uint16),
+                  215, 20, 44, 0.95 * 255)
+
+            # ── Outstretched arm (7) + pale hand (8) reaching toward the moon ──
+            sleeve = np.minimum(_sd_capsule(Xu, Yu, 2.2, -6.9, 4.8, -8.6, 0.95, 0.75),
+                                _sd_capsule(Xu, Yu, 4.8, -8.6, 7.0, -10.6, 0.75, 0.55))
+            arm_m = sleeve * k < 0.0
+            paint(arm_m, 7, np.where(np.sin(Xu * 2.4 + Yu) > 0.2, ord('#'), ord(':')).astype(np.uint16),
+                  92, 80, 128, 0.94 * 255)
+            hand = _sd_ellipse(Xu, Yu, 7.65, -11.15, 0.62, 0.50)
+            for (ax, ay, bx2, by2) in ((7.9, -11.5, 8.7, -12.5), (8.05, -11.25, 9.0, -11.9),
+                                       (8.0, -10.95, 8.95, -11.2), (7.55, -11.6, 7.85, -12.35)):
+                hand = np.minimum(hand, _sd_capsule(Xu, Yu, ax, ay, bx2, by2, 0.17, 0.12))
+            hand_m = hand * k < 0.22
+            paint(hand_m, 8, np.where(hand * k < -0.2, ord('*'), ord(':')).astype(np.uint16),
+                  235, 226, 246, 0.95 * 255)
+
+            # ── Head: swept-back hair (5), alabaster face (6) ──
+            neck = _sd_capsule(Xu, Yu, 0.4, -8.4, 0.2, -6.9, 0.65, 0.75)
+            head = _sd_ellipse(Xu, Yu, 0.6, -10.3, 1.8, 2.25)
+            head = _smin(head, _sd_ellipse(Xu, Yu, 2.45, -10.0, 0.45, 0.34), 0.3)  # nose
+            head = _smin(head, _sd_ellipse(Xu, Yu, 1.5, -8.3, 0.66, 0.46), 0.35)   # chin
+            head_m = np.minimum(head, neck) < 0.0
+            hair_sd = np.minimum(_sd_ellipse(Xu, Yu, -0.45, -11.9, 1.9, 1.15),
+                                 _sd_ellipse(Xu, Yu, -1.7, -10.7, 1.0, 1.45))
+            hair_m = (hair_sd < 0.0) | (head_m & ((Yu < -12.0 + 0.25 * Xu) | (Xu < -0.75)))
+            face_m = head_m & ~hair_m
+            face_depth = -head * k
+            f_lum = np.where(Xu < 0.1, 0.80, 1.0)                    # far cheek in shadow
+            paint(face_m, 6, np.where(face_depth > 0.6, ord('*'), ord(':')).astype(np.uint16),
+                  235 * f_lum, 226 * f_lum, 246 * f_lum, 0.95 * 255)
+            paint(hair_m, 5, np.where(np.sin(Xu * 2.6 - Yu * 1.2) > 0.2, ord('%'), ord('#')).astype(np.uint16),
+                  44, 36, 68, 0.96 * 255)
+
+            # Dark brow + glowing blood-red eyes (10)
+            eye_r = int(round(-10.75 * k))
+            brow_m = face_m & (DR == eye_r - 1) & (Xu > -0.3) & (Xu < 2.0)
+            paint(brow_m, 6, ord('~'), 52, 40, 66, 0.95 * 255)
+            for ex in (1.6, 0.4):
+                eye_m = (DC == int(round(ex * k / CELL_ASPECT))) & (DR == eye_r)
+                paint(eye_m, 10, ord('•'), 255, 36, 66, 255, 2)
+
+            # ── Moonlit silver rim-light on every moon-facing edge ──
+            body_on = (L_reg >= 1) & (L_reg <= 8)
+            right_free = ~np.roll(body_on, -1, axis=1)
+            top_free = ~np.roll(body_on, 1, axis=0)
+            upper = (L_reg == 5) | (L_reg == 8)
+            rim = body_on & (L_reg != 6) & (right_free | (top_free & (upper | (L_reg == 3) | (L_reg == 7))))
+            rim2 = body_on & ~rim & (L_reg != 6) & (L_reg != 8) & np.roll(rim & right_free, -1, axis=1)
+            paint(rim2, 1, ord(':'), 168, 162, 208, 0.86 * 255)
+            paint(rim, 1, np.where(upper, ord('*'), ord(':')).astype(np.uint16), 238, 234, 255, 0.96 * 255, 1)
+
+            # ── Condense from smoke / break apart into wisps ──
+            h = np.sin(DC * 12.9898 + DR * 78.233) * 43758.5453
+            h = h - np.floor(h)
+            vis = (L_reg > 0) & inb
+            if appear < 1.0:
+                key = 0.6 * h + 0.4 * np.clip(np.abs(Y) / 20.0, 0.0, 1.0)
+                thr = appear * 1.05
+                forming = vis & (key >= thr) & (key < thr + 0.25)
+                self._blit(GR, GC, forming,
+                           np.where(h > 0.85, ord('*'), np.where(h > 0.45, ord('~'), ord('@'))).astype(np.uint16),
+                           np.where(h > 0.85, 255, 96), np.where(h > 0.85, 36, 78),
+                           np.where(h > 0.85, 66, 140), 255 * 0.85, np.where(h > 0.85, 2, 0))
+                vis = vis & (key < thr)
+            if dissolve > 0.0:
+                key = 0.55 * h + 0.45 * (1.0 - np.clip((Y + 20.0) / 40.0, 0.0, 1.0))
+                thr = dissolve * 1.45
+                gone = (L_reg > 0) & (key < thr)
+                age = np.clip((thr - key) / 0.4, 0.0, 1.0)
+                wisp = gone & (age < 1.0)
+                if np.any(wisp):
+                    side = np.where(X >= 0.0, 1.0, -1.0)
+                    shift_c = (side * age * 8.0 + np.sin(Y * 0.7 + t * 1.3) * 1.5).astype(np.int32)
+                    shift_r = (-age * 7.0).astype(np.int32)
+                    GR2 = GR + shift_r
+                    GC2 = GC + shift_c
+                    in2 = (GR2 >= 0) & (GR2 < self.rows) & (GC2 >= 0) & (GC2 < self.cols)
+                    crim = h > 0.82
+                    w_ch = np.where(h > 0.55, ord('~'), np.where(h > 0.25, ord(':'), ord('.'))).astype(np.uint16)
+                    self._blit(GR2, GC2, wisp & in2, w_ch,
+                               np.where(crim, 200, 176), np.where(crim, 42, 180), np.where(crim, 66, 200),
+                               255 * 0.62 * (1.0 - age))
+                vis = vis & ~gone
+
+            self._blit(GR, GC, vis, L_ch, L_r, L_g, L_b, L_a, L_gl)
+
+        def _render_dracula_metamorphosis(self, t, dt):
+            if not self.dracula_seq["active"]:
+                self.dracula_seq["cooldown"] -= dt
+                if self.dracula_seq["cooldown"] <= 0:
+                    self._trigger_dracula()
+                return
+
+            self.dracula_seq["timer"] += dt
+            seq_t = self.dracula_seq["timer"]
+            if seq_t > DRACULA_DURATION:
+                self.dracula_seq["active"] = False
+                self.dracula_seq["cooldown"] = DRACULA_REPEAT_PERIOD - DRACULA_DURATION
+                return
+
+            tx = self.dracula_seq["x"]
+            ty = self.dracula_seq["y"]
+
+            if seq_t < 3.5:
+                # Bat emerges from the moon and swoops down-left
+                p = seq_t / 3.5
+                e = p * p * (3.0 - 2.0 * p)
+                bx = self.moon_xn + (tx - self.moon_xn) * e
+                by = self.moon_yn + (ty - self.moon_yn) * e - 0.035 * math.sin(math.pi * e)
+                self._draw_moon_bat(bx, by, t)
+            elif seq_t < 5.2:
+                self._draw_dracula_burst(tx, ty, t, (seq_t - 3.5) / 1.7)
+            else:
+                cx = tx + math.sin(t * 0.5) * 0.002
+                cy = ty + math.sin(t * 0.9) * 0.004          # gentle hover
+                appear = min(1.0, (seq_t - 5.2) / 1.0)
+                dissolve = max(0.0, min(1.0, (seq_t - 26.0) / 4.0))
+                self._draw_dracula_figure(cx, cy, t, appear, dissolve)
+
+        # ═══════════════════════════════════════════════════════════════
+        # V3 TREES (unchanged)
+        # ═══════════════════════════════════════════════════════════════
         def _render_v3_trees(self, t):
             rows, cols = self.rows, self.cols
 
@@ -1214,69 +1573,141 @@
                             self.b_arr[r, c] = 72
                             self.a_arr[r, c] = int(0.88 * 255)
 
-            for step in range(32):
-                st = step / 31.0
-                tx = WILLOW_CENTER_X - 0.008 * math.sin(st * math.pi)
-                ty = 0.642 - st * 0.25
-                tc, tr = int(tx * cols), int(ty * rows)
-                if not (0 <= tr < rows):
-                    continue
-                if 0 <= tc - 1 < cols:
-                    self.char_codes[tr, tc - 1] = ord('|')
-                    self.r_arr[tr, tc - 1] = 72
-                    self.g_arr[tr, tc - 1] = 62
-                    self.b_arr[tr, tc - 1] = 56
-                    self.a_arr[tr, tc - 1] = int(0.95 * 255)
-                if 0 <= tc < cols:
-                    self.char_codes[tr, tc] = ord('#')
-                    self.r_arr[tr, tc] = 105
-                    self.g_arr[tr, tc] = 92
-                    self.b_arr[tr, tc] = 82
-                    self.a_arr[tr, tc] = int(0.95 * 255)
-                if 0 <= tc + 1 < cols:
-                    self.char_codes[tr, tc + 1] = ord(':')
-                    self.r_arr[tr, tc + 1] = 185
-                    self.g_arr[tr, tc + 1] = 175
-                    self.b_arr[tr, tc + 1] = 155
-                    self.a_arr[tr, tc + 1] = int(0.85 * 255)
+            self._render_willow(t)
 
-            for bx, by, length, phase, side_t in WILLOW_STRANDS:
-                sway = math.sin(t * 0.75 + phase) * 0.009
-                steps = max(6, int(length * rows * 1.25))
-                for s_idx in range(steps):
-                    frac = s_idx / max(1, steps)
-                    sx = bx + side_t * 0.018 * math.sin(frac * 1.6) + sway * (frac ** 1.3)
-                    sy = by + frac * length
-                    r_i = int(sy * rows)
-                    c_i = int(sx * cols)
-                    if not (0 <= r_i < rows and 0 <= c_i < cols):
-                        continue
+        def _build_willow_geometry(self):
+            """Precompute the static trunk + limb cells and the frond sample
+            table, so each frame only evaluates the sway with numpy."""
+            rows, cols = self.rows, self.cols
 
-                    if frac < 0.25:
-                        ch = ord('@') if s_idx % 2 == 0 else ord('#')
-                        self.r_arr[r_i, c_i] = 58
-                        self.g_arr[r_i, c_i] = 112
-                        self.b_arr[r_i, c_i] = 96
-                        self.a_arr[r_i, c_i] = int(0.92 * 255)
-                    elif frac < 0.75:
-                        ch = ord('~') if s_idx % 2 == 0 else ord(':')
-                        self.r_arr[r_i, c_i] = 95
-                        self.g_arr[r_i, c_i] = 168
-                        self.b_arr[r_i, c_i] = 145
-                        self.a_arr[r_i, c_i] = int(0.88 * 255)
+            def layer(cells):
+                if not cells:
+                    z = np.zeros(0, dtype=np.int32)
+                    return (z, z, z.astype(np.uint16), z, z, z, z)
+                arr = np.array(cells, dtype=np.int32)
+                ok = (arr[:, 0] >= 0) & (arr[:, 0] < rows) & (arr[:, 1] >= 0) & (arr[:, 1] < cols)
+                arr = arr[ok]
+                return (arr[:, 0], arr[:, 1], arr[:, 2].astype(np.uint16),
+                        arr[:, 3].astype(np.uint8), arr[:, 4].astype(np.uint8),
+                        arr[:, 5].astype(np.uint8), arr[:, 6].astype(np.uint8))
+
+            # Gnarled, tapering trunk (bark #4a3c35, moonlit rim #9c8c7e)
+            trunk = []
+            r_top = int(WILLOW_SPLIT[1] * rows)
+            r_bot = int(0.642 * rows)
+            for r in range(r_top, r_bot + 1):
+                st = (r - r_top) / max(1, r_bot - r_top)            # 0 split → 1 ground
+                cxn = WILLOW_CENTER_X + 0.004 * math.sin(st * 7.0 + 0.5) + 0.002 * math.sin(st * 19.0)
+                hw = 1.0 + 1.3 * st + (2.2 * (st - 0.86) / 0.14 if st > 0.86 else 0.0)
+                cc = int(cxn * cols)
+                left = int(round(cc - hw))
+                right = int(round(cc + hw))
+                for c in range(left, right + 1):
+                    if c == right:
+                        trunk.append((r, c, ord(':'), 156, 140, 126, 242))
+                    elif c == left:
+                        trunk.append((r, c, ord('|'), 58, 46, 40, 242))
+                    elif math.sin(r * 1.3 + c * 2.1) > 0.62:
+                        trunk.append((r, c, ord(':'), 104, 88, 78, 242))      # knot
                     else:
-                        ch = ord('*') if s_idx == steps - 1 else ord('.')
-                        alpha = max(0.35, 0.95 * (1.0 - (frac - 0.75) * 2.0))
-                        self.r_arr[r_i, c_i] = 185
-                        self.g_arr[r_i, c_i] = 240
-                        self.b_arr[r_i, c_i] = 215
-                        self.a_arr[r_i, c_i] = int(alpha * 255)
+                        trunk.append((r, c, ord('#') if (r + c) % 2 == 0 else ord('|'), 74, 60, 53, 245))
+            self.willow_trunk = layer(trunk)
 
-                    self.char_codes[r_i, c_i] = ch
+            # Arching primary limbs
+            limbs = []
+            for (lcx, lcy, ltx, lty) in WILLOW_LIMBS:
+                for i in range(41):
+                    u = i / 40.0
+                    px, py = _qbez(WILLOW_SPLIT, (lcx, lcy), (ltx, lty), u)
+                    dxu = (2 * (1 - u) * (lcx - WILLOW_SPLIT[0]) + 2 * u * (ltx - lcx)) * cols
+                    dyu = (2 * (1 - u) * (lcy - WILLOW_SPLIT[1]) + 2 * u * (lty - lcy)) * rows
+                    if abs(dyu) > 2.2 * abs(dxu):
+                        ch = ord('|')
+                    elif abs(dxu) > 2.2 * abs(dyu):
+                        ch = ord('~')
+                    else:
+                        ch = ord('/') if dxu * dyu < 0 else ord('\\')
+                    c_i = int(px * cols)
+                    r_i = int(py * rows)
+                    lit = px > WILLOW_CENTER_X and u > 0.45
+                    limbs.append((r_i, c_i, ch, 156 if lit else 74, 140 if lit else 60, 126 if lit else 53, 240))
+                    if u < 0.3:
+                        limbs.append((r_i + 1, c_i, ord('#'), 74, 60, 53, 235))
+            self.willow_limbs = layer(limbs)
 
-        # ========================================================================
-        # V3 MAGIC
-        # ========================================================================
+            # Frond sample table: (frond_idx, ax, ay, ln, out, frac, dc, ch, r, g, b, a)
+            fs = []
+            for fi, (ax, ay, ln, ph) in enumerate(WILLOW_FRONDS):
+                out = (ax - WILLOW_CENTER_X) / 0.09
+                moonward = ax > WILLOW_CENTER_X
+                steps = max(6, int(ln * rows * 1.05))
+                for s_idx in range(steps):
+                    frac = s_idx / steps
+                    if frac < 0.30:
+                        ch = ord('|') if s_idx % 2 == 0 else ord(':')
+                        fs.append((fi, ax, ay, ln, out, frac, 0, ch, 28, 62, 52, 235))
+                        if s_idx % 2 == 0:
+                            fs.append((fi, ax, ay, ln, out, frac, 1 if moonward else -1, ord(':'), 40, 84, 70, 220))
+                    elif frac < 0.78:
+                        k3 = s_idx % 3
+                        ch = ord('~') if k3 == 0 else (ord(':') if k3 == 1 else ord('|'))
+                        fs.append((fi, ax, ay, ln, out, frac, 0, ch, 78, 152, 128, 230))
+                    else:
+                        ch = ord('~') if s_idx == steps - 1 else ord('.')
+                        tip_a = int(255 * max(0.45, 0.92 * (1.0 - (frac - 0.78) * 1.6)))
+                        if moonward:
+                            fs.append((fi, ax, ay, ln, out, frac, 0, ch, 175, 235, 210, tip_a))
+                        else:
+                            fs.append((fi, ax, ay, ln, out, frac, 0, ch, 118, 190, 165, tip_a))
+            F = np.array(fs, dtype=np.float64)
+            self.wf_idx = F[:, 0].astype(np.int32)
+            self.wf_base_x = (F[:, 1] + F[:, 4] * 0.016 * np.sin(F[:, 5] * 1.6)).astype(np.float32)
+            self.wf_row = ((F[:, 2] + F[:, 5] * F[:, 3]) * rows).astype(np.int32)
+            self.wf_sway_w = (F[:, 5] ** 1.3).astype(np.float32)
+            self.wf_dc = F[:, 6].astype(np.int32)
+            self.wf_ch = F[:, 7].astype(np.uint16)
+            self.wf_r = F[:, 8].astype(np.uint8)
+            self.wf_g = F[:, 9].astype(np.uint8)
+            self.wf_b = F[:, 10].astype(np.uint8)
+            self.wf_a = F[:, 11].astype(np.uint8)
+            self.wf_phase = np.array([f[3] for f in WILLOW_FRONDS], dtype=np.float32)
+
+        def _apply_layer(self, L):
+            rr_, cc_, ch, r, g, b, a = L
+            self.char_codes[rr_, cc_] = ch
+            self.r_arr[rr_, cc_] = r
+            self.g_arr[rr_, cc_] = g
+            self.b_arr[rr_, cc_] = b
+            self.a_arr[rr_, cc_] = a
+
+        def _render_willow(self, t):
+            # Trunk → tiered crown → limbs (visible through foliage) → fronds
+            self._apply_layer(self.willow_trunk)
+            cm = self.willow_crown
+            self.char_codes[cm] = self.willow_crown_ch[cm]
+            self.r_arr[cm] = self.willow_crown_r[cm]
+            self.g_arr[cm] = self.willow_crown_g[cm]
+            self.b_arr[cm] = self.willow_crown_b[cm]
+            self.a_arr[cm] = self.willow_crown_a[cm]
+            self._apply_layer(self.willow_limbs)
+
+            ph = self.wf_phase
+            sway = np.sin(t * 0.75 + ph) * 0.008 + np.sin(t * 1.9 + ph * 1.3) * 0.002
+            fx = self.wf_base_x + sway[self.wf_idx] * self.wf_sway_w
+            c = (fx * self.cols).astype(np.int32) + self.wf_dc
+            r = self.wf_row
+            ok = (r >= 0) & (r < self.rows) & (c >= 0) & (c < self.cols)
+            r = r[ok]
+            c = c[ok]
+            self.char_codes[r, c] = self.wf_ch[ok]
+            self.r_arr[r, c] = self.wf_r[ok]
+            self.g_arr[r, c] = self.wf_g[ok]
+            self.b_arr[r, c] = self.wf_b[ok]
+            self.a_arr[r, c] = self.wf_a[ok]
+
+        # ═══════════════════════════════════════════════════════════════
+        # V3 MAGIC (unchanged)
+        # ═══════════════════════════════════════════════════════════════
         def _render_v3_magic(self, t, dt):
             rows, cols = self.rows, self.cols
 
@@ -1343,17 +1774,20 @@
             for ff in WILLOW_FIREFLIES:
                 fx = ff["bx"] + math.sin(t * ff["spd"] + ff["phase"]) * ff["rx"]
                 fy = ff["by"] + math.cos(t * ff["spd"] * 0.8 + ff["phase"]) * ff["ry"]
-                pulse = 0.2 + 0.8 * (0.5 + 0.5 * math.sin(t * 2.3 + ff["phase"] * 1.7))
+                beat = 0.5 + 0.5 * math.sin(t * 2.3 + ff["phase"] * 1.7)
+                pulse = 0.22 + 0.78 * (beat ** 1.6)
                 r_i = int(fy * rows)
                 c_i = int(fx * cols)
                 if 0 <= r_i < rows and 0 <= c_i < cols:
-                    self.char_codes[r_i, c_i] = ord(ff["char"])
-                    self.r_arr[r_i, c_i] = 255
-                    self.g_arr[r_i, c_i] = 232
-                    self.b_arr[r_i, c_i] = 130
-                    self.a_arr[r_i, c_i] = int(pulse * 255)
-                    if pulse > 0.45:
-                        self.glow_arr[r_i, c_i] = 3
+                    # Vivid pulsing core + soft golden halo (radial glow is drawn in JS)
+                    self._put_grid(c_i, r_i, ord(ff["char"]), 255, 242, 150,
+                                   int(0.98 * 255 * pulse), glow=4 if pulse > 0.3 else 3)
+                    halo_a = int(0.38 * 255 * pulse)
+                    if halo_a > 20:
+                        for dc, dr in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                            hc, hr = c_i + dc, r_i + dr
+                            if 0 <= hr < rows and 0 <= hc < cols and self.char_codes[hr, hc] == C_SPACE:
+                                self._put_grid(hc, hr, ord('·'), 255, 210, 85, halo_a)
 
             for sp in STAR_SPARKLES[:]:
                 sp["x"] += sp["vx"] * dt
@@ -1380,9 +1814,9 @@
                             self.glow_arr[r_i, c_i] = 2
                     self.a_arr[r_i, c_i] = int(max(0, min(255, sp["life"] * 255)))
 
-        # ========================================================================
-        # V4 LIVING WORLD
-        # ========================================================================
+        # ═══════════════════════════════════════════════════════════════
+        # V4 LIVING WORLD (unchanged)
+        # ═══════════════════════════════════════════════════════════════
         def _render_v4_living_world(self, t, dt):
             rows, cols = self.rows, self.cols
 
@@ -1548,253 +1982,9 @@
                                        ord('·'), 215, 225, 255,
                                        int(max(0, min(255, alpha_l * 255))))
 
-        # ========================================================================
-        # V9: PHOTOREALISTIC BRAILLE-SCULPTED DRACULA METAMORPHOSIS
-        # 4-stage supernatural dark-fantasy sequence
-        #   Stage 1 (0.0–4.8s):  Articulated moonlit bat gliding in
-        #   Stage 2 (4.0–8.2s):  Shadow-swarm vortex + Dracula weaves into being
-        #   Stage 3 (8.2–14.5s): Full gothic Dracula silhouette + blood embers
-        #   Stage 4 (14.5–19.0s): Vanishes into night clouds + scattering bats
-        # ========================================================================
-        def _render_dracula_metamorphosis(self, t, dt):
-            rows, cols = self.rows, self.cols
-
-            if not self.dracula_seq["active"]:
-                self.dracula_seq["cooldown"] -= dt
-                if self.dracula_seq["cooldown"] <= 0:
-                    self._trigger_dracula(
-                        random.uniform(0.58, 0.68),
-                        random.uniform(0.24, 0.29)
-                    )
-                return
-
-            self.dracula_seq["timer"] += dt
-            seq_t = self.dracula_seq["timer"]
-
-            if seq_t > 19.0:
-                self.dracula_seq["active"] = False
-                self.dracula_seq["cooldown"] = DRACULA_APPEARANCE_GAP
-                return
-
-            move_factor = max(0.0, 1.0 - max(0.0, (seq_t - 4.2) / 2.2))
-            self.dracula_seq["x"] += self.dracula_seq["vx"] * dt * move_factor
-            self.dracula_seq["y"] += (self.dracula_seq["vy"] + math.sin(t * 3.8) * 0.0022 * move_factor) * dt
-
-            cx = self.dracula_seq["x"]
-            cy = self.dracula_seq["y"]
-            cc = int(cx * cols)
-            cr = int(cy * rows)
-
-            # --- STAGE 1: ARTICULATED MOONLIT BAT (0.0s – 4.8s) ---
-            if seq_t < 4.8:
-                bat_alpha = 1.0 if seq_t < 4.0 else max(0.0, 1.0 - (seq_t - 4.0) / 0.8)
-                flap = math.sin(t * 9.5)
-                wing_y1 = -1 if flap > 0.25 else (0 if flap > -0.25 else 1)
-                wing_y2 = -2 if flap > 0.35 else (0 if flap > -0.2 else 2)
-
-                body_a = int(245 * bat_alpha)
-                rim_a = int(240 * bat_alpha)
-                eye_a = int(250 * bat_alpha)
-
-                self._put_grid(cc - 1, cr - 1, ord('^'), 225, 215, 245, rim_a, glow=1)
-                self._put_grid(cc + 1, cr - 1, ord('^'), 225, 215, 245, rim_a, glow=1)
-                self._put_grid(cc - 1, cr, ord('·'), 255, 26, 48, eye_a, glow=2)
-                self._put_grid(cc, cr, ord('@'), 68, 56, 92, body_a)
-                self._put_grid(cc + 1, cr, ord('·'), 255, 26, 48, eye_a, glow=2)
-                self._put_grid(cc, cr + 1, ord('v'), 225, 215, 245, rim_a, glow=1)
-
-                for dx in range(2, 10):
-                    wy = wing_y1 if dx < 5 else wing_y2
-                    scallop = 1 if dx in (4, 7, 9) and flap < 0 else 0
-                    self._put_grid(cc - dx, cr + wy - 1,
-                                   ord('_') if dx < 6 else ord('/'),
-                                   225, 215, 245, rim_a, glow=1)
-                    self._put_grid(cc - dx, cr + wy + scallop,
-                                   ord('#') if dx < 6 else ord('\\'),
-                                   68, 56, 92, body_a)
-                    self._put_grid(cc + dx, cr + wy - 1,
-                                   ord('_') if dx < 6 else ord('\\'),
-                                   225, 215, 245, rim_a, glow=1)
-                    self._put_grid(cc + dx, cr + wy + scallop,
-                                   ord('#') if dx < 6 else ord('/'),
-                                   68, 56, 92, body_a)
-
-            # --- STAGE 2: SUPERNATURAL SHADOW-SWARM & SMOKE VORTEX (4.0s – 8.2s) ---
-            if 4.0 <= seq_t <= 8.2:
-                v_env = math.sin(((seq_t - 4.0) / 4.2) * math.pi)
-
-                for vp in self.vortex_particles:
-                    ang = vp["ang"] + t * vp["spd"]
-                    rad = vp["rad"] * (0.35 + 0.85 * v_env)
-                    vx = cx + math.cos(ang) * rad * 1.5
-                    vy = cy + vp["y_off"] * v_env + math.sin(ang) * rad * 0.7
-                    if vp["is_red"]:
-                        self._put_grid(int(vx * cols), int(vy * rows),
-                                       ord(vp["ch"]), 245, 20, 42,
-                                       int(240 * v_env), glow=2)
-                    else:
-                        self._put_grid(int(vx * cols), int(vy * rows),
-                                       ord(vp["ch"]), 155, 148, 195,
-                                       int(200 * v_env), glow=1)
-
-                for sb in self.vortex_bats:
-                    ang = sb["ang"] + t * sb["spd"]
-                    rad = sb["rad"] * (0.4 + 0.7 * v_env)
-                    bx = cx + math.cos(ang) * rad * 1.5
-                    by = cy + sb["y_off"] * v_env + math.sin(ang) * rad * 0.7
-                    bc = int(bx * cols)
-                    br = int(by * rows)
-                    flap_b = math.sin(t * 12 + sb["ang"] * 3)
-                    wing_ch = ord('w') if flap_b > 0.3 else (ord('^') if flap_b > -0.3 else ord('v'))
-                    alpha_b = int(220 * v_env)
-                    self._put_grid(bc - 1, br, wing_ch, 78, 66, 108, alpha_b, glow=1)
-                    self._put_grid(bc, br, ord('@'), 38, 28, 54, alpha_b)
-                    self._put_grid(bc + 1, br, wing_ch, 78, 66, 108, alpha_b, glow=1)
-
-            # --- STAGE 3: BLOOD EMBERS AROUND DRACULA (7.5s – 14.5s) ---
-            # Drawn BEFORE Braille Dracula so they're occluded by his silhouette
-            # (realistic: embers behind him). Visible in the gaps around him.
-            if 7.5 <= seq_t <= 14.5:
-                ember_env = math.sin(((seq_t - 7.5) / 7.0) * math.pi)
-                for k in range(14):
-                    ang = (k / 14.0) * 2 * math.pi + t * 0.5
-                    rad = 0.09 + 0.05 * math.sin(t * 1.5 + k * 1.7)
-                    ex = cx + math.cos(ang) * rad * 1.5
-                    ey = cy + 0.08 + math.sin(ang) * rad * 0.8 + 0.015 * math.sin(t * 2.2 + k)
-                    blink = math.sin(t * 2.5 + k * 2.3) * 0.5 + 0.5
-                    if blink > 0.4:
-                        self._put_grid(int(ex * cols), int(ey * rows),
-                                       ord('·'), 235, 25, 45,
-                                       int(220 * ember_env * blink), glow=2)
-
-            # --- STAGE 3 & 4: BRAILLE DRACULA + CLOUD DISSOLVE (4.0s onward) ---
-            if seq_t >= 4.0:
-                reveal_v = min(1.0, (seq_t - 4.0) / 4.2)
-
-                if seq_t < 14.5:
-                    alpha = 1.0
-                    cloud_dissolve = 0.0
-                else:
-                    cloud_dissolve = min(1.0, (seq_t - 14.5) / 4.5)
-                    alpha = max(0.0, 1.0 - cloud_dissolve)
-
-                if alpha > 0.01 and reveal_v > 0.005:
-                    box_cols = 56
-                    box_rows = 42
-                    left_c = cc - box_cols // 2
-                    top_r = cr - box_rows // 3
-
-                    for r_off in range(box_rows):
-                        drift_c = int(round(cloud_dissolve * math.sin(r_off * 0.75 + t * 1.6) * 14.0))
-                        drift_r = -int(round(cloud_dissolve * 3.5))
-                        for c_off in range(box_cols):
-                            mask = 0
-                            mat_counts = {}
-                            total_shade = 0.0
-                            hits = 0
-
-                            for sx, sy, bit in _BRAILLE_BITS:
-                                u = ((c_off + (sx + 0.5) * 0.5) / box_cols) * 2.0 - 1.0
-                                v = (r_off + (sy + 0.5) * 0.25) / box_rows
-                                if v > reveal_v:
-                                    continue
-                                mat, shade = self._sample_dracula_pixel(u, v, t)
-                                if mat is not None:
-                                    mask |= bit
-                                    mat_counts[mat] = mat_counts.get(mat, 0) + 1
-                                    total_shade += shade
-                                    hits += 1
-
-                            if mask == 0:
-                                continue
-
-                            avg_shade = total_shade / max(1, hits)
-                            draw_c = left_c + c_off + drift_c
-                            draw_r = top_r + r_off + drift_r
-
-                            total_hits = sum(mat_counts.values())
-                            smoke_hits = mat_counts.get("S", 0)
-
-                            if cloud_dissolve > 0.30 or smoke_hits > total_hits * 0.5:
-                                if cloud_dissolve > 0.65:
-                                    ch = ':'
-                                elif cloud_dissolve > 0.30:
-                                    ch = '='
-                                else:
-                                    ch = '~' if (c_off + r_off) % 2 == 0 else ':'
-                                smoke_alpha = alpha if cloud_dissolve > 0.30 else (0.55 + 0.30 * (1 - reveal_v))
-                                self._put_grid(draw_c, draw_r, ord(ch),
-                                               145, 143, 185,
-                                               int(smoke_alpha * 215), glow=1)
-                            else:
-                                brail_ord = 0x2800 + mask
-                                priority = ["E", "K", "T", "W", "P", "B", "F", "L", "R", "M", "H", "C"]
-                                dominant = None
-                                for p in priority:
-                                    if p in mat_counts:
-                                        dominant = p
-                                        break
-
-                                if dominant == "E":
-                                    # Intense blood-crimson eye
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   255, 22, 48,
-                                                   int(alpha * 255), glow=2)
-                                elif dominant == "K":
-                                    # Claw — bone white
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   250, 245, 235,
-                                                   int(0.96 * alpha * 255), glow=1)
-                                elif dominant == "T":
-                                    # Fang — ivory
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   245, 240, 225,
-                                                   int(0.96 * alpha * 255), glow=1)
-                                elif dominant == "B":
-                                    # Blood drip — deep crimson
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   185, 10, 28,
-                                                   int(0.96 * alpha * 255), glow=2)
-                                elif dominant == "F":
-                                    # Ghostly pale face
-                                    lum = int(180 + 60 * avg_shade)
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   lum, max(0, lum - 12), min(255, lum + 8),
-                                                   int(0.96 * alpha * 255), glow=1)
-                                elif dominant == "L":
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   242, 236, 248,
-                                                   int(0.94 * alpha * 255), glow=1)
-                                elif dominant == "W":
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   222, 218, 248,
-                                                   int(0.95 * alpha * 255), glow=1)
-                                elif dominant == "R":
-                                    r_val = int(175 + 65 * avg_shade)
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   min(255, r_val), 12, 32,
-                                                   int(0.96 * alpha * 255), glow=2)
-                                elif dominant == "P":
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   235, 228, 245,
-                                                   int(0.92 * alpha * 255), glow=1)
-                                elif dominant == "M":
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   145, 60, 80,
-                                                   int(0.85 * alpha * 255))
-                                elif dominant == "H":
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   80, 70, 115,
-                                                   int(0.95 * alpha * 255))
-                                else:
-                                    # Velvet cloak — much darker now
-                                    base_r = int(28 + 32 * avg_shade)
-                                    base_g = int(22 + 28 * avg_shade)
-                                    base_b = int(48 + 40 * avg_shade)
-                                    self._put_grid(draw_c, draw_r, brail_ord,
-                                                   base_r, base_g, base_b,
-                                                   int(0.96 * alpha * 255))
-
+        # ═══════════════════════════════════════════════════════════════
+        # MAIN FRAME LOOP
+        # ═══════════════════════════════════════════════════════════════
         def step_and_render(self):
             now = time.perf_counter()
             dt = min(0.08, max(0.001, now - self.last_t))
@@ -1983,49 +2173,67 @@
 
             pm = self.pond_mask
             if np.any(pm):
-                yg_p = self.yg[pm]
                 xg_p = self.xg[pm]
-                x_off = np.sin(yg_p * 0.8 + t * 1.5) * 2.4
-                scan = np.sin((xg_p + x_off) * 0.42 + yg_p * 1.2 - t * 1.1)
-                p_ch = np.where(scan > 0.35, ord('~'), np.where(scan > -0.15, ord('-'), ord('.')))
-
-                xn_d = self.xn[pm] + x_off / max(1, self.cols)
+                yg_p = self.yg[pm]
+                xn_p = self.xn[pm]
                 yn_p = self.yn[pm]
+                depth = self.pond_depth[pm]
 
-                rm_dx = (xn_d - self.moon_xn) * self.aspect
-                rm_hit = (np.abs(rm_dx) < 0.068) & (np.sin(yg_p * 1.4 + t * 2.0) > -0.25)
+                # Dual-frequency travelling ripples
+                wave = np.sin(yn_p * 130.0 + t * 2.0) * np.cos(xn_p * 35.0 - t * 1.1)
+                fine = np.sin(xn_p * 92.0 + yn_p * 41.0 - t * 1.7)
+                w = 0.78 * wave + 0.22 * fine
+                crest = np.clip(w, 0.0, 1.0)
+                p_ch = np.where(w > 0.55, ord('~'), np.where(w > 0.2, ord('='),
+                       np.where(w > -0.15, ord('-'), np.where(w > -0.5, ord(':'), ord('.')))))
 
-                rw_dx = (xn_d - 0.305) * self.aspect
-                rw_hit = (np.abs(rw_dx) < 0.036) & (yn_p < 0.78) & (np.sin(yg_p * 1.8 - t * 1.8) > -0.20)
+                mix = np.clip(0.55 * (0.5 + 0.5 * w) + 0.45 * (1.0 - depth), 0.0, 1.0)
+                rr = 14.0 + 16.0 * mix
+                rg = 28.0 + 28.0 * mix
+                rb = 48.0 + 38.0 * mix
+                ra = (0.52 + 0.20 * mix) * 255.0
+                gl = np.zeros(xn_p.shape, dtype=np.uint8)
 
-                rl_hit = (yn_p < 0.735) & (np.sin(xn_d * 24.0 + 0.4) > 0.05) & (np.sin(yg_p * 1.5 - t * 1.3) > -0.25)
+                # Broken horizontal shimmer: wobbled sample x + gating bands
+                xd = xn_p + 0.006 * np.sin(yg_p * 0.8 + t * 1.5)
+                brk = np.sin(xg_p * 0.55 + 2.0 * np.sin(yg_p * 1.3 + t * 0.9) - t * 1.4)
 
-                rr = np.full(xn_d.shape, 7, dtype=np.uint8)
-                rg = np.full(xn_d.shape, 13, dtype=np.uint8)
-                rb = np.full(xn_d.shape, 23, dtype=np.uint8)
-                ra = np.full(xn_d.shape, 200, dtype=np.uint8)
+                def layer(hit, cr, cg, cb, base_a, boost):
+                    nonlocal rr, rg, rb, ra, p_ch
+                    rr = np.where(hit, cr, rr)
+                    rg = np.where(hit, cg, rg)
+                    rb = np.where(hit, cb, rb)
+                    ra = np.where(hit, np.clip(base_a * (1.0 + boost * crest), 0.0, 1.0) * 255.0, ra)
+                    p_ch = np.where(hit & (crest > 0.3), ord('~'), np.where(hit, ord('='), p_ch))
 
-                rr = np.where(rl_hit, 128, rr)
-                rg = np.where(rl_hit, 18, rg)
-                rb = np.where(rl_hit, 32, rb)
-                ra = np.where(rl_hit, 170, ra)
+                # Crimson spider lilies (near shore, bottom band)
+                lw = self.lily_refl_col[xg_p.astype(np.int32)] * np.clip((depth - 0.55) / 0.45, 0.0, 1.0)
+                layer((lw > 0.25) & (brk > -0.15), 195, 20, 42, 0.26, 1.6)
 
-                rr = np.where(rm_hit, 182, rr)
-                rg = np.where(rm_hit, 185, rg)
-                rb = np.where(rm_hit, 202, rb)
-                ra = np.where(rm_hit, 235, ra)
+                # Weeping willow (far left)
+                ww = np.clip(1.0 - np.abs(xd - WILLOW_CENTER_X) / 0.085, 0.0, 1.0) * np.clip(1.0 - depth / 0.8, 0.0, 1.0)
+                layer((ww > 0.2) & (np.sin(yg_p * 1.1 - t * 1.3) > -0.1), 115, 195, 170, 0.22, 1.4)
 
-                rr = np.where(rw_hit, 245, rr)
-                rg = np.where(rw_hit, 195, rg)
-                rb = np.where(rw_hit, 82, rb)
-                ra = np.where(rw_hit, 242, ra)
+                # Moonlight column, widening with depth
+                mdx = np.abs(xd - self.moon_xn) * self.aspect
+                mw = np.clip(1.0 - mdx / (0.032 + 0.040 * depth), 0.0, 1.0)
+                m_hit = (mw > 0.15) & (brk > -0.3)
+                layer(m_hit, 225, 232, 248, 0.24, 2.4)
+                gl = np.where(m_hit & (mw > 0.7) & (crest > 0.6), 1, gl)
 
-                self.char_codes[pm] = np.where(rm_hit | rw_hit, ord('~'), p_ch)
-                self.r_arr[pm] = rr
-                self.g_arr[pm] = rg
-                self.b_arr[pm] = rb
-                self.a_arr[pm] = ra
-                self.glow_arr[pm] = 0
+                # Farmhouse window (warm gold)
+                wdx = np.abs(xd - self.window_xn)
+                ww2 = np.clip(1.0 - wdx / (0.011 + 0.014 * depth), 0.0, 1.0) * np.clip(1.0 - depth * 1.15, 0.0, 1.0)
+                w_hit = (ww2 > 0.12) & (brk > -0.25)
+                layer(w_hit, 255, 206, 84, 0.44, 1.2)
+                gl = np.where(w_hit & (ww2 > 0.5) & (crest > 0.55), 3, gl)
+
+                self.char_codes[pm] = p_ch.astype(np.uint16)
+                self.r_arr[pm] = np.clip(rr, 0, 255).astype(np.uint8)
+                self.g_arr[pm] = np.clip(rg, 0, 255).astype(np.uint8)
+                self.b_arr[pm] = np.clip(rb, 0, 255).astype(np.uint8)
+                self.a_arr[pm] = np.clip(ra, 0, 255).astype(np.uint8)
+                self.glow_arr[pm] = gl
 
             alive_ripples = []
             for rip in self.ripples:
@@ -2056,10 +2264,10 @@
                     alive_ripples.append(rip)
             self.ripples = alive_ripples
 
-            # 5. SPIDER LILIES
+            # 5. SPIDER LILIES (unchanged)
             stem_buf, stamen_buf, petal_buf = self._render_spider_lilies(t)
 
-            # 6. RAIN
+            # 6. RAIN (unchanged)
             for drop in self.raindrops:
                 dx_n, dy_n, vy_n, vx_n, c_var = drop
                 dy_n += vy_n * dt
@@ -2094,7 +2302,10 @@
             # 8. V4 LIVING WORLD
             self._render_v4_living_world(t, dt)
 
-            # 9. V9 BRAILLE DRACULA METAMORPHOSIS
+            # 9. V11 SWANS (drawn after koi, before Dracula)
+            self._render_swans(t, dt)
+
+            # 10. V11 DRACULA (60-second lifecycle)
             self._render_dracula_metamorphosis(t, dt)
 
             cycle = (t / 1200.0) * 2 * math.pi
@@ -2118,6 +2329,9 @@
                 float(blood_moon_phase)
             )
 
+        # ═══════════════════════════════════════════════════════════════
+        # SPIDER LILIES (unchanged)
+        # ═══════════════════════════════════════════════════════════════
         def _sprinkle_lacy_ascii(self, pts_x, pts_y, n_dots, r, g, b, a, chars):
             u = np.linspace(0.15, 0.92, n_dots, dtype=np.float32)
             for idx_u, uu in enumerate(u):
